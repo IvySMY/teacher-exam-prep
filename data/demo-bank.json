@@ -1,0 +1,422 @@
+[
+  {
+    "id": "M01",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "资料分析",
+    "material": "\n  <div style=\"font-size:13px;color:var(--text-2);margin-bottom:4px;\">某市四个区公共图书馆数据（万人次）：</div>\n  <table class=\"q-table\"><thead><tr><th>区</th><th>2024年入馆量</th><th>2025年入馆量</th><th>2025年少儿活动参与量</th></tr></thead>\n  <tbody><tr><td>甲</td><td>40</td><td>50</td><td>12</td></tr><tr><td>乙</td><td>60</td><td>66</td><td>11</td></tr><tr><td>丙</td><td>25</td><td>30</td><td>9</td></tr><tr><td>丁</td><td>75</td><td>74</td><td>8</td></tr></tbody></table>",
+    "stem": "甲区 2025 年入馆量比上年增加多少万人次？",
+    "opts": [
+      "5",
+      "8",
+      "10",
+      "25"
+    ],
+    "ans": 2,
+    "explain": "50 − 40 = 10，选 C。",
+    "year": 2026,
+    "type": "single",
+    "kp": "简单计算与增长率",
+    "sealed": false
+  },
+  {
+    "id": "M02",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "资料分析",
+    "material": "\n  <div style=\"font-size:13px;color:var(--text-2);margin-bottom:4px;\">某市四个区公共图书馆数据（万人次）：</div>\n  <table class=\"q-table\"><thead><tr><th>区</th><th>2024年入馆量</th><th>2025年入馆量</th><th>2025年少儿活动参与量</th></tr></thead>\n  <tbody><tr><td>甲</td><td>40</td><td>50</td><td>12</td></tr><tr><td>乙</td><td>60</td><td>66</td><td>11</td></tr><tr><td>丙</td><td>25</td><td>30</td><td>9</td></tr><tr><td>丁</td><td>75</td><td>74</td><td>8</td></tr></tbody></table>",
+    "stem": "丙区 2025 年入馆量同比增长多少？",
+    "opts": [
+      "5%",
+      "16.7%",
+      "20%",
+      "25%"
+    ],
+    "ans": 2,
+    "explain": "(30 − 25) ÷ 25 = 20%，选 C。",
+    "year": 2026,
+    "type": "single",
+    "kp": "简单计算与增长率",
+    "sealed": false
+  },
+  {
+    "id": "M03",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "资料分析",
+    "material": "\n  <div style=\"font-size:13px;color:var(--text-2);margin-bottom:4px;\">某市四个区公共图书馆数据（万人次）：</div>\n  <table class=\"q-table\"><thead><tr><th>区</th><th>2024年入馆量</th><th>2025年入馆量</th><th>2025年少儿活动参与量</th></tr></thead>\n  <tbody><tr><td>甲</td><td>40</td><td>50</td><td>12</td></tr><tr><td>乙</td><td>60</td><td>66</td><td>11</td></tr><tr><td>丙</td><td>25</td><td>30</td><td>9</td></tr><tr><td>丁</td><td>75</td><td>74</td><td>8</td></tr></tbody></table>",
+    "stem": "四区 2025 年入馆总量同比增长多少？",
+    "opts": [
+      "8%",
+      "9.1%",
+      "10%",
+      "11%"
+    ],
+    "ans": 2,
+    "explain": "(220 − 200) ÷ 200 = 10%，选 C。",
+    "year": 2026,
+    "type": "single",
+    "kp": "简单计算与增长率",
+    "sealed": false
+  },
+  {
+    "id": "M04",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "资料分析",
+    "material": "\n  <div style=\"font-size:13px;color:var(--text-2);margin-bottom:4px;\">某市四个区公共图书馆数据（万人次）：</div>\n  <table class=\"q-table\"><thead><tr><th>区</th><th>2024年入馆量</th><th>2025年入馆量</th><th>2025年少儿活动参与量</th></tr></thead>\n  <tbody><tr><td>甲</td><td>40</td><td>50</td><td>12</td></tr><tr><td>乙</td><td>60</td><td>66</td><td>11</td></tr><tr><td>丙</td><td>25</td><td>30</td><td>9</td></tr><tr><td>丁</td><td>75</td><td>74</td><td>8</td></tr></tbody></table>",
+    "stem": "2025 年，哪一区少儿活动参与量与该区入馆量的比值最高？",
+    "opts": [
+      "甲区",
+      "乙区",
+      "丙区",
+      "丁区"
+    ],
+    "ans": 2,
+    "explain": "丙 9/30 = 30% 最高，选 C。",
+    "year": 2026,
+    "type": "single",
+    "kp": "简单计算与增长率",
+    "sealed": false
+  },
+  {
+    "id": "M05",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "资料分析",
+    "material": "\n  <div style=\"font-size:13px;color:var(--text-2);margin-bottom:4px;\">某市四个区公共图书馆数据（万人次）：</div>\n  <table class=\"q-table\"><thead><tr><th>区</th><th>2024年入馆量</th><th>2025年入馆量</th><th>2025年少儿活动参与量</th></tr></thead>\n  <tbody><tr><td>甲</td><td>40</td><td>50</td><td>12</td></tr><tr><td>乙</td><td>60</td><td>66</td><td>11</td></tr><tr><td>丙</td><td>25</td><td>30</td><td>9</td></tr><tr><td>丁</td><td>75</td><td>74</td><td>8</td></tr></tbody></table>",
+    "stem": "甲区入馆量占四区合计的比重，2025 年比 2024 年约提高几个百分点？",
+    "opts": [
+      "2.7",
+      "5.0",
+      "9.1",
+      "13.6"
+    ],
+    "ans": 0,
+    "explain": "50/220 − 40/200 ≈ 2.7 个百分点，选 A。",
+    "year": 2026,
+    "type": "single",
+    "kp": "简单计算与增长率",
+    "sealed": false
+  },
+  {
+    "id": "M11",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "资料分析",
+    "material": "\n  <div style=\"font-size:13px;color:var(--text-2);margin-bottom:4px;\">某服务点到访量（括号内为其中预约到访量）：</div>\n  <table class=\"q-table\"><thead><tr><th>项目</th><th>2024年</th><th>2025年</th></tr></thead>\n  <tbody><tr><td>成人服务</td><td>120（48）</td><td>150（75）</td></tr><tr><td>青少年服务</td><td>80（32）</td><td>90（45）</td></tr></tbody></table>",
+    "stem": "2025 年总到访量同比增长多少？",
+    "opts": [
+      "16.7%",
+      "20%",
+      "25%",
+      "40%"
+    ],
+    "ans": 1,
+    "explain": "(240 − 200) ÷ 200 = 20%，选 B。",
+    "year": 2026,
+    "type": "single",
+    "kp": "简单计算与增长率",
+    "sealed": false
+  },
+  {
+    "id": "M12",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "资料分析",
+    "material": "\n  <div style=\"font-size:13px;color:var(--text-2);margin-bottom:4px;\">某服务点到访量（括号内为其中预约到访量）：</div>\n  <table class=\"q-table\"><thead><tr><th>项目</th><th>2024年</th><th>2025年</th></tr></thead>\n  <tbody><tr><td>成人服务</td><td>120（48）</td><td>150（75）</td></tr><tr><td>青少年服务</td><td>80（32）</td><td>90（45）</td></tr></tbody></table>",
+    "stem": "2025 年成人服务预约到访量同比增长多少？",
+    "opts": [
+      "27%",
+      "36%",
+      "50%",
+      "56.25%"
+    ],
+    "ans": 3,
+    "explain": "(75 − 48) ÷ 48 = 56.25%，选 D。",
+    "year": 2026,
+    "type": "single",
+    "kp": "简单计算与增长率",
+    "sealed": false
+  },
+  {
+    "id": "M13",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "资料分析",
+    "material": "\n  <div style=\"font-size:13px;color:var(--text-2);margin-bottom:4px;\">某服务点到访量（括号内为其中预约到访量）：</div>\n  <table class=\"q-table\"><thead><tr><th>项目</th><th>2024年</th><th>2025年</th></tr></thead>\n  <tbody><tr><td>成人服务</td><td>120（48）</td><td>150（75）</td></tr><tr><td>青少年服务</td><td>80（32）</td><td>90（45）</td></tr></tbody></table>",
+    "stem": "预约到访占总到访的比重较上年提高几个百分点？",
+    "opts": [
+      "5",
+      "10",
+      "20",
+      "25"
+    ],
+    "ans": 1,
+    "explain": "50% − 40% = 10 个百分点，选 B。",
+    "year": 2026,
+    "type": "single",
+    "kp": "简单计算与增长率",
+    "sealed": false
+  },
+  {
+    "id": "M06",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "数量关系",
+    "material": "",
+    "stem": "男生与女生人数之比为 3∶5，全班 40 人，女生比男生多几人？",
+    "opts": [
+      "5",
+      "8",
+      "10",
+      "15"
+    ],
+    "ans": 2,
+    "explain": "40÷8×2 = 10 人，选 C。",
+    "year": 2026,
+    "type": "single",
+    "kp": "基础运算",
+    "sealed": false
+  },
+  {
+    "id": "M07",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "数量关系",
+    "material": "",
+    "stem": "甲单独需 6 小时，乙需 3 小时，两人同时工作多久完成？",
+    "opts": [
+      "1小时",
+      "2小时",
+      "3小时",
+      "4小时"
+    ],
+    "ans": 1,
+    "explain": "6 ÷ (1+2) = 2 小时，选 B。",
+    "year": 2026,
+    "type": "single",
+    "kp": "基础运算",
+    "sealed": false
+  },
+  {
+    "id": "M08",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "数量关系",
+    "material": "",
+    "stem": "相距 24 公里同时相向出发，速度 5 和 7 公里/小时，几小时相遇？",
+    "opts": [
+      "1.5",
+      "2",
+      "2.5",
+      "3"
+    ],
+    "ans": 1,
+    "explain": "24 ÷ 12 = 2 小时，选 B。",
+    "year": 2026,
+    "type": "single",
+    "kp": "基础运算",
+    "sealed": false
+  },
+  {
+    "id": "M09",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "数量关系",
+    "material": "",
+    "stem": "80 元商品先涨价 25%，再降价 20%，最终价格多少？",
+    "opts": [
+      "75元",
+      "80元",
+      "84元",
+      "100元"
+    ],
+    "ans": 1,
+    "explain": "80 × 1.25 × 0.8 = 80 元，选 B。",
+    "year": 2026,
+    "type": "single",
+    "kp": "基础运算",
+    "sealed": false
+  },
+  {
+    "id": "M10",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "数量关系",
+    "material": "",
+    "stem": "12 人平均做对 7 题，8 人平均做对 9 题，全班平均做对几题？",
+    "opts": [
+      "7.5",
+      "7.8",
+      "8.0",
+      "8.2"
+    ],
+    "ans": 1,
+    "explain": "156 ÷ 20 = 7.8 题，选 B。",
+    "year": 2026,
+    "type": "single",
+    "kp": "基础运算",
+    "sealed": false
+  },
+  {
+    "id": "M14",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "数量关系",
+    "material": "",
+    "stem": "甲需 12 天，乙需 6 天，合作 2 天后剩余占总量多少？",
+    "opts": [
+      "1/4",
+      "1/3",
+      "1/2",
+      "2/3"
+    ],
+    "ans": 2,
+    "explain": "剩余 6/12 = 1/2，选 C。",
+    "year": 2026,
+    "type": "single",
+    "kp": "基础运算",
+    "sealed": false
+  },
+  {
+    "id": "M15",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "数量关系",
+    "material": "",
+    "stem": "两种材料按 4∶5 采购共 63 件，较少的一种买了多少件？",
+    "opts": [
+      "21",
+      "24",
+      "28",
+      "35"
+    ],
+    "ans": 2,
+    "explain": "63÷9×4 = 28 件，选 C。",
+    "year": 2026,
+    "type": "single",
+    "kp": "基础运算",
+    "sealed": false
+  },
+  {
+    "id": "M16",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "言语理解",
+    "material": "",
+    "stem": "周记反馈从每月改为每周一次，学生更容易记起想法并及时修改。最能概括的是？",
+    "opts": [
+      "提升反馈频率有助于学生及时利用反馈",
+      "每月反馈无法改善任何问题",
+      "全班应采用同一模板",
+      "写作表现只取决于教师反馈"
+    ],
+    "ans": 0,
+    "explain": "选 A。",
+    "year": 2026,
+    "type": "single",
+    "kp": "综合训练",
+    "sealed": false
+  },
+  {
+    "id": "M17",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "言语理解",
+    "material": "",
+    "stem": "阅读记录旨在帮助回顾理解过程，表格只是载体。若只核对栏目是否齐全就容易流于形式。文段主要提醒？",
+    "opts": [
+      "取消表格",
+      "增加栏目数量",
+      "评价应关注记录所体现的理解过程",
+      "统一栏目足以提高水平"
+    ],
+    "ans": 2,
+    "explain": "选 C。",
+    "year": 2026,
+    "type": "single",
+    "kp": "综合训练",
+    "sealed": false
+  },
+  {
+    "id": "M18",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "判断推理",
+    "material": "",
+    "stem": "只有完成安全培训的学生才能进入实验室。小林已进入实验室。一定成立的是？",
+    "opts": [
+      "小林完成了安全培训",
+      "所有完成培训的人均已进入",
+      "小林是组长",
+      "未进入的都没培训"
+    ],
+    "ans": 0,
+    "explain": "进入→完成培训，选 A。",
+    "year": 2026,
+    "type": "single",
+    "kp": "综合训练",
+    "sealed": false
+  },
+  {
+    "id": "M19",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "判断推理",
+    "material": "",
+    "stem": "若甲组提交海报，乙组就提交讲稿。乙组今天没有提交讲稿。必然成立的是？",
+    "opts": [
+      "甲组提交了海报",
+      "甲组没提交海报",
+      "乙组改交海报",
+      "两组均完成任务"
+    ],
+    "ans": 1,
+    "explain": "否后必否前，选 B。",
+    "year": 2026,
+    "type": "single",
+    "kp": "综合训练",
+    "sealed": false
+  },
+  {
+    "id": "M20",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "策略选择",
+    "material": "",
+    "stem": "课堂互评时一名学生被同伴当众嘲笑而停止展示。教师第一步更合适的是？",
+    "opts": [
+      "请其他同学继续评价",
+      "暂停嘲笑、维护尊严，再问是否继续或课后沟通",
+      "要求受嘲笑学生讲理由",
+      "全班投票决定"
+    ],
+    "ans": 1,
+    "explain": "选 B。",
+    "year": 2026,
+    "type": "single",
+    "kp": "综合训练",
+    "sealed": false
+  },
+  {
+    "id": "M21",
+    "paper": "mock1",
+    "source": "基础模拟卷",
+    "module": "策略选择",
+    "material": "",
+    "stem": "两组作业出现多处相同表述，同学猜测抄袭。教师第一步更合适的是？",
+    "opts": [
+      "公开宣布作弊",
+      "忽略争议",
+      "核对原作及要求，分别询问完成过程",
+      "当面对质"
+    ],
+    "ans": 2,
+    "explain": "选 C。",
+    "year": 2026,
+    "type": "single",
+    "kp": "综合训练",
+    "sealed": false
+  }
+]
