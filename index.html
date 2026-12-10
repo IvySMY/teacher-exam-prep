@@ -410,8 +410,9 @@
         <span class="motto-chip">向光而行 · 护腰优先 · 21:30收工</span>
       </div>
       <div class="topbar-actions">
+        <button class="btn btn-sm" id="btn-cloud-sync" title="手机/iPad/电脑自动云同步">☁️ 云同步</button>
         <button class="btn btn-sm btn-ai" id="btn-open-ai">✦ AI 助教</button>
-        <button class="btn btn-sm" id="btn-backup" title="跨设备备份或恢复">备份</button>
+        <button class="btn btn-sm" id="btn-backup" title="手动备份或恢复">备份</button>
       </div>
     </header>
 
@@ -970,7 +971,12 @@ function loadState() {
 }
 let state = loadState();
 if (state.reviewedDate !== new Date().toDateString()) { state.reviewedToday = 0; state.reviewedDate = new Date().toDateString(); }
-function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); updateBadges(); }
+function saveState(skipCloud = false) {
+  state.updatedAt = Date.now();
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  updateBadges();
+  if (!skipCloud) scheduleCloudPush();
+}
 function toast(msg) {
   const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
   clearTimeout(window._t); window._t = setTimeout(() => el.classList.remove('show'), 2500);
@@ -1565,7 +1571,187 @@ document.getElementById('btn-backup').addEventListener('click', () => {
   document.getElementById('bk-reset').addEventListener('click', () => { if (confirm('确定恢复初始预设数据吗？')) { localStorage.removeItem(STORE_KEY); location.reload(); } });
 });
 
-updateCountdown(); updateBadges(); renderCalendar(); renderTasks(); startTimer();
+/* =========================================================
+   11. AUTOMATIC MULTI-DEVICE CLOUD SYNC (PRIVATE GITHUB GIST)
+   ========================================================= */
+const CLOUD_KEY = 'ivy_cloud_sync_cfg_v1';
+const SYNC_FILENAME = 'teacher-exam-prep-sync.json';
+let cloudCfg = (() => {
+  try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null') || { token:'', gistId:'', lastSync:0 }; }
+  catch { return { token:'', gistId:'', lastSync:0 }; }
+})();
+let cloudPushTimer = null;
+let cloudBusy = false;
+
+function saveCloudCfg() { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); updateCloudBtn(); }
+function updateCloudBtn(statusText) {
+  const btn = document.getElementById('btn-cloud-sync');
+  if (!btn) return;
+  if (statusText) { btn.textContent = statusText; return; }
+  if (!cloudCfg.token) {
+    btn.textContent = '☁️ 云同步';
+    btn.classList.remove('btn-tonal');
+  } else {
+    btn.textContent = '☁️ 已同步 ✓';
+    btn.classList.add('btn-tonal');
+  }
+}
+
+function getSyncPayload() {
+  // Never upload API keys to cloud!
+  return {
+    updatedAt: state.updatedAt || Date.now(),
+    parity: state.parity, showWork: state.showWork, selectedDay: state.selectedDay,
+    events: state.events, tasks: state.tasks, cards: state.cards,
+    reviewedToday: state.reviewedToday, reviewedDate: state.reviewedDate,
+    drafts: state.drafts, mistakes: state.mistakes
+  };
+}
+
+async function findOrCreateSyncGist() {
+  const headers = { 'Authorization': 'Bearer ' + cloudCfg.token, 'Accept': 'application/vnd.github+json' };
+  if (cloudCfg.gistId) return cloudCfg.gistId;
+  // Auto-discover existing sync gist across devices (no need to manually copy Gist ID!)
+  const listRes = await fetch('https://api.github.com/gists?per_page=30', { headers });
+  if (!listRes.ok) throw new Error('Token 无效或缺少 gist 权限');
+  const gists = await listRes.json();
+  const found = gists.find(g => g.files && g.files[SYNC_FILENAME]);
+  if (found) {
+    cloudCfg.gistId = found.id;
+    saveCloudCfg();
+    return found.id;
+  }
+  // Create a brand new Secret (Private) Gist
+  const createRes = await fetch('https://api.github.com/gists', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      description: 'Teacher Exam Prep Auto Cloud Sync (Private)',
+      public: false,
+      files: { [SYNC_FILENAME]: { content: JSON.stringify(getSyncPayload()) } }
+    })
+  });
+  if (!createRes.ok) throw new Error('创建云端同步存档失败');
+  const created = await createRes.json();
+  cloudCfg.gistId = created.id;
+  cloudCfg.lastSync = Date.now();
+  saveCloudCfg();
+  return created.id;
+}
+
+async function cloudPush(silent = true) {
+  if (!cloudCfg.token || cloudBusy) return;
+  cloudBusy = true;
+  updateCloudBtn('☁️ 同步中...');
+  try {
+    const id = await findOrCreateSyncGist();
+    const res = await fetch(`https://api.github.com/gists/${id}`, {
+      method: 'PATCH',
+      headers: { 'Authorization': 'Bearer ' + cloudCfg.token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ files: { [SYNC_FILENAME]: { content: JSON.stringify(getSyncPayload()) } } })
+    });
+    if (!res.ok) throw new Error('推送失败');
+    cloudCfg.lastSync = Date.now();
+    saveCloudCfg();
+    if (!silent) toast('☁️ 已成功同步到云端');
+  } catch (e) {
+    updateCloudBtn('☁️ 同步失败');
+    if (!silent) toast('云同步失败：' + e.message);
+  } finally {
+    cloudBusy = false;
+  }
+}
+
+async function cloudPull(force = false) {
+  if (!cloudCfg.token || cloudBusy) return;
+  cloudBusy = true;
+  updateCloudBtn('☁️ 拉取中...');
+  try {
+    const id = await findOrCreateSyncGist();
+    const res = await fetch(`https://api.github.com/gists/${id}`, {
+      headers: { 'Authorization': 'Bearer ' + cloudCfg.token, 'Accept': 'application/vnd.github+json' },
+      cache: 'no-store'
+    });
+    if (!res.ok) throw new Error('拉取失败');
+    const data = await res.json();
+    const raw = data.files?.[SYNC_FILENAME]?.content;
+    if (raw) {
+      const remote = JSON.parse(raw);
+      const localTs = state.updatedAt || 0;
+      const remoteTs = remote.updatedAt || 0;
+      if (force || remoteTs > localTs) {
+        const keepAi = state.aiConfig;
+        state = { ...state, ...remote, aiConfig: keepAi };
+        saveState(true);
+        renderCalendar(); renderTasks();
+        if (document.getElementById('view-memo').classList.contains('active')) renderMemo();
+        if (document.getElementById('view-practice').classList.contains('active')) renderPractice();
+        if (document.getElementById('view-mistakes').classList.contains('active')) renderMistakes();
+        toast('☁️ 已自动同步其他设备的最新进度');
+      } else if (localTs > remoteTs) {
+        cloudBusy = false;
+        await cloudPush(true);
+        return;
+      }
+    }
+    cloudCfg.lastSync = Date.now();
+    saveCloudCfg();
+  } catch (e) {
+    updateCloudBtn('☁️ 拉取失败');
+    if (force) toast('拉取失败：' + e.message);
+  } finally {
+    cloudBusy = false;
+  }
+}
+
+function scheduleCloudPush() {
+  if (!cloudCfg.token) return;
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(() => cloudPush(true), 1500);
+}
+
+document.getElementById('btn-cloud-sync').addEventListener('click', () => {
+  const lastStr = cloudCfg.lastSync ? new Date(cloudCfg.lastSync).toLocaleTimeString() : '尚未同步';
+  openModal(`
+    <div class="card-title" style="margin-bottom:6px;">☁️ 手机 / iPad / 电脑自动云同步</div>
+    <div class="card-sub" style="margin-bottom:12px;">
+      基于你自己的 <b>GitHub 私有 Gist</b>（永久免费、仅自己可见）。手机改日程、打卡、背书或记错题后 1.5 秒自动上云，其他设备打开自动拉取！<br>
+      <span style="color:var(--green);">✓ 为保障安全，DeepSeek API Key 不会上传云端，仅存在本机。</span>
+    </div>
+    <div class="form-row">
+      <label>GitHub 同步令牌（Token，仅需勾选 <code>gist</code> 权限）</label>
+      <input class="form-input" id="cs-token" type="password" value="${cloudCfg.token}" placeholder="ghp_...（每台设备粘贴一次即可自动绑定）">
+    </div>
+    <div style="font-size:12px;color:var(--text-2);margin-bottom:12px;">
+      状态：${cloudCfg.token ? `已开启（上次同步：${lastStr}）` : '未开启'} ·
+      <a href="https://github.com/settings/tokens/new?scopes=gist&description=TeacherExamPrepSync" target="_blank" style="color:var(--blue);font-weight:600;">点此 10 秒生成专属 Token →</a>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px;">
+      <div style="display:flex;gap:6px;">
+        ${cloudCfg.token ? '<button class="btn btn-sm" id="cs-pull">立即拉取</button><button class="btn btn-sm" id="cs-push">立即推送</button>' : ''}
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="closeModal()">关闭</button>
+        <button class="btn btn-primary" id="cs-save">保存并立刻同步</button>
+      </div>
+    </div>`);
+  document.getElementById('cs-save').addEventListener('click', async () => {
+    const tk = document.getElementById('cs-token').value.trim();
+    if (!tk) { cloudCfg = { token:'', gistId:'', lastSync:0 }; saveCloudCfg(); closeModal(); toast('已关闭云同步'); return; }
+    cloudCfg.token = tk; cloudCfg.gistId = ''; saveCloudCfg(); closeModal();
+    await cloudPull(false);
+  });
+  document.getElementById('cs-pull')?.addEventListener('click', async () => { closeModal(); await cloudPull(true); });
+  document.getElementById('cs-push')?.addEventListener('click', async () => { closeModal(); await cloudPush(false); });
+});
+
+// Auto-pull when opening page or switching back to the tab on phone/iPad
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cloudCfg.token) cloudPull(false);
+});
+
+updateCountdown(); updateBadges(); updateCloudBtn(); renderCalendar(); renderTasks(); startTimer();
+if (cloudCfg.token) cloudPull(false);
 </script>
 </body>
 </html>
