@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Teacher Exam Prep">
+<title>Teacher Exam Prep · 2027 武汉教师编备考</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --surface-2: #f1f3f4;
+    --surface-blue: #e8f0fe;
+    --surface-green: #e6f4ea;
+    --surface-purple: #f3e8fd;
+    --surface-amber: #fef7e0;
+    --surface-red: #fce8e6;
+    --border: #e8eaed;
+    --border-strong: #dadce0;
+    --text: #202124;
+    --text-2: #5f6368;
+    --text-3: #80868b;
+    --blue: #1a73e8;
+    --blue-hover: #1557b0;
+    --green: #137333;
+    --purple: #7627bb;
+    --amber: #b06000;
+    --red: #c5221f;
+    --radius-sm: 8px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-pill: 999px;
+    --shadow-1: 0 1px 2px rgba(60,64,67,0.12), 0 1px 3px 1px rgba(60,64,67,0.06);
+    --shadow-2: 0 4px 14px rgba(60,64,67,0.14), 0 1px 3px 1px rgba(60,64,67,0.08);
+    --rail-w: 88px;
+    --bottom-h: 68px;
+    --header-h: 64px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: var(--font); font-size: 15px; line-height: 1.55;
+    min-height: 100vh; overflow-x: hidden;
+  }
+
+  /* iPad Pencil Anti-Selection / Palm Rejection Lock */
+  body.draft-locking, body.draft-locking * {
+    user-select: none !important; -webkit-user-select: none !important; -webkit-touch-callout: none !important;
+  }
+  .practice-stage.draft-active {
+    touch-action: none !important; user-select: none !important;
+    -webkit-user-select: none !important; -webkit-touch-callout: none !important;
+  }
+  .practice-stage.draft-active *:not(.draft-canvas) { pointer-events: none; }
+  .practice-stage.draft-active .draft-canvas { pointer-events: auto !important; }
+
+  .app-shell { display: flex; min-height: 100vh; }
+
+  /* Material Navigation Rail */
+  .nav-rail {
+    position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w);
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 16px 8px; z-index: 40; gap: 8px;
+  }
+  .brand-logo {
+    width: 46px; height: 46px; border-radius: 15px;
+    background: linear-gradient(135deg, #1a73e8 0%, #669df6 55%, #8430ce 100%);
+    color: #fff; display: grid; place-items: center; margin-bottom: 14px;
+    box-shadow: 0 3px 10px rgba(26,115,232,0.28); cursor: pointer; transition: transform .18s;
+  }
+  .brand-logo:hover { transform: scale(1.05); }
+  .brand-logo svg { width: 25px; height: 25px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .nav-item {
+    width: 72px; padding: 8px 4px; border-radius: 14px; border: none; background: transparent;
+    color: var(--text-2); display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; font-family: inherit; font-size: 11.5px; font-weight: 500;
+    transition: background .15s, color .15s; position: relative;
+  }
+  .nav-item .nav-pill { width: 54px; height: 32px; border-radius: var(--radius-pill); display: grid; place-items: center; transition: background .15s; }
+  .nav-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-item:hover .nav-pill { background: var(--surface-2); }
+  .nav-item.active { color: var(--blue); font-weight: 600; }
+  .nav-item.active .nav-pill { background: var(--surface-blue); }
+  .nav-badge {
+    position: absolute; top: 4px; right: 9px; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: var(--radius-pill); background: var(--red); color: #fff;
+    font-size: 10px; font-weight: 600; display: grid; place-items: center;
+  }
+  .nav-badge.blue { background: var(--blue); }
+  .nav-badge.hidden { display: none; }
+
+  .main-wrap { margin-left: var(--rail-w); flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 30; height: var(--header-h);
+    background: rgba(248,249,250,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .topbar-title { font-size: 18.5px; font-weight: 600; letter-spacing: -0.2px; white-space: nowrap; }
+  .countdown-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--radius-pill);
+    background: var(--surface-blue); color: var(--blue); font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  }
+  .motto-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--radius-pill);
+    background: var(--surface-green); color: var(--green); font-size: 12.5px; font-weight: 500; white-space: nowrap;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 36px; padding: 0 15px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    font-family: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer;
+    transition: all .15s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+  .btn-tonal { background: var(--surface-blue); color: var(--blue); border-color: transparent; }
+  .btn-tonal:hover { background: #d2e3fc; }
+  .btn-ai { background: linear-gradient(135deg, #1a73e8 0%, #8430ce 100%); color: #fff; border: none; box-shadow: 0 2px 6px rgba(132,48,206,0.22); }
+  .btn-ai:hover { opacity: 0.92; }
+  .btn-sm { height: 30px; padding: 0 12px; font-size: 12.5px; }
+
+  .content { padding: 20px 24px 44px; max-width: 1400px; width: 100%; margin: 0 auto; }
+  .view-section { display: none; }
+  .view-section.active { display: block; animation: fadeIn .18s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 20px; box-shadow: var(--shadow-1); }
+  .card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .card-title { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card-sub { font-size: 12.5px; color: var(--text-2); }
+
+  .segmented { display: inline-flex; background: var(--surface-2); padding: 3px; border-radius: var(--radius-pill); gap: 2px; }
+  .seg-btn { border: none; background: transparent; padding: 6px 14px; border-radius: var(--radius-pill); font-family: inherit; font-size: 13px; font-weight: 500; color: var(--text-2); cursor: pointer; transition: all .15s; }
+  .seg-btn.active { background: var(--surface); color: var(--blue); box-shadow: 0 1px 2px rgba(0,0,0,0.08); font-weight: 600; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 6px 14px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; font-family: inherit; }
+  .chip:hover { background: var(--surface-2); }
+  .chip.active { background: var(--surface-blue); border-color: var(--blue); color: var(--blue); font-weight: 600; }
+
+  /* Two-Column Workspace with Side Directory Navigation (for Memo & Practice) */
+  .split-layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .side-nav {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    box-shadow: var(--shadow-1);
+    position: sticky;
+    top: 80px;
+    max-height: calc(100vh - 104px);
+    overflow-y: auto;
+  }
+  .side-group-title {
+    font-size: 11.5px; font-weight: 700; color: var(--text-3);
+    text-transform: uppercase; letter-spacing: 0.4px;
+    padding: 10px 10px 4px;
+  }
+  .side-group-title:first-child { padding-top: 2px; }
+  .side-link {
+    width: 100%; border: none; background: transparent;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 10px;
+    font-family: inherit; font-size: 13px; font-weight: 500; color: var(--text);
+    cursor: pointer; text-align: left; transition: background .14s;
+  }
+  .side-link:hover { background: var(--surface-2); }
+  .side-link.active { background: var(--surface-blue); color: var(--blue); font-weight: 600; }
+  .side-count {
+    font-size: 11px; padding: 1px 7px; border-radius: var(--radius-pill);
+    background: var(--surface-2); color: var(--text-2); flex-shrink: 0;
+  }
+  .side-link.active .side-count { background: #d2e3fc; color: var(--blue); }
+
+  .mobile-select-bar { display: none; margin-bottom: 12px; }
+
+  /* ========== PLANNER ========== */
+  .planner-grid { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 12px; color: var(--text-2); }
+  .legend-dot { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-dot::before { content: ""; width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .dot-work::before { background: #9aa0a6; } .dot-study::before { background: #1a73e8; }
+  .dot-essay::before { background: #8430ce; } .dot-health::before { background: #188038; } .dot-rest::before { background: #f29900; }
+
+  .cal-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+  .cal-header { display: grid; grid-template-columns: 54px repeat(7, minmax(110px, 1fr)); border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 5; }
+  .cal-day-head { padding: 10px 6px; text-align: center; border-left: 1px solid var(--border); }
+  .cal-day-head .dow { font-size: 11.5px; color: var(--text-2); font-weight: 500; }
+  .cal-day-head .dom { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-top: 2px; border-radius: 50%; font-size: 14px; font-weight: 600; }
+  .cal-day-head.today .dow { color: var(--blue); }
+  .cal-day-head.today .dom { background: var(--blue); color: #fff; }
+
+  .cal-body { display: grid; grid-template-columns: 54px repeat(7, minmax(110px, 1fr)); position: relative; }
+  .cal-times { position: relative; height: 784px; padding-top: 10px; }
+  .cal-time-label { position: absolute; left: 0; right: 6px; text-align: right; font-size: 11px; color: var(--text-3); transform: translateY(-6px); }
+  .cal-col { position: relative; height: 784px; border-left: 1px solid var(--border); background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 47px, #f1f3f4 47px, #f1f3f4 48px); background-position: 0 10px; }
+  .cal-event { position: absolute; left: 3px; right: 3px; border-radius: 8px; padding: 4px 7px; font-size: 11.5px; line-height: 1.3; overflow: hidden; cursor: pointer; border-left: 3px solid transparent; transition: transform .1s, box-shadow .1s, opacity .15s; user-select: none; }
+  .cal-event:hover { transform: translateY(-1px); box-shadow: var(--shadow-1); z-index: 4; }
+  .cal-event .ev-time { font-size: 10px; opacity: 0.85; font-weight: 600; }
+  .cal-event .ev-title { font-weight: 600; margin-top: 1px; }
+  .cal-event.compact { padding: 2px 6px; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .cal-event.compact .ev-time { font-size: 10px; flex-shrink: 0; }
+  .cal-event.compact .ev-title { margin-top: 0; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+  .cal-event.done { opacity: 0.5; text-decoration: line-through; }
+  .ev-work { background: #f1f3f4; color: #3c4043; border-left-color: #9aa0a6; }
+  .ev-study { background: #e8f0fe; color: #174ea6; border-left-color: #1a73e8; }
+  .ev-essay { background: #f3e8fd; color: #5b21b6; border-left-color: #8430ce; }
+  .ev-health { background: #e6f4ea; color: #0d652d; border-left-color: #188038; }
+  .ev-rest { background: #fef7e0; color: #8a4b00; border-left-color: #f29900; }
+
+  .mobile-agenda { display: none; }
+  .day-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 12px; }
+  .day-tab { border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 8px 2px; text-align: center; cursor: pointer; font-family: inherit; }
+  .day-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .day-tab .d1 { font-size: 11px; opacity: .8; } .day-tab .d2 { font-size: 14px; font-weight: 700; }
+  .agenda-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; margin-bottom: 8px; border-left: 4px solid transparent; cursor: pointer; }
+  .agenda-time { width: 78px; flex-shrink: 0; font-size: 12px; font-weight: 600; opacity: 0.85; }
+  .agenda-main { flex: 1; } .agenda-title { font-weight: 600; font-size: 14px; } .agenda-note { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+
+  .task-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 8px; background: var(--surface); cursor: pointer; }
+  .task-item:hover { background: var(--bg); }
+  .task-check { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--border-strong); flex-shrink: 0; margin-top: 2px; display: grid; place-items: center; }
+  .task-item.done .task-check { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .task-item.done .task-text { text-decoration: line-through; color: var(--text-3); }
+  .task-meta { font-size: 11.5px; color: var(--text-2); margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; background: var(--surface-2); color: var(--text-2); }
+  .tag-blue { background: var(--surface-blue); color: var(--blue); } .tag-purple { background: var(--surface-purple); color: var(--purple); }
+  .tag-green { background: var(--surface-green); color: var(--green); } .tag-amber { background: var(--surface-amber); color: var(--amber); } .tag-red { background: var(--surface-red); color: var(--red); }
+
+  .roadmap-list { display: grid; gap: 14px; }
+  .phase-card { display: grid; grid-template-columns: 160px 1fr; gap: 16px; padding: 16px 18px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); }
+  .phase-card.current { border-color: var(--blue); background: #fafcff; }
+  .phase-date { font-size: 13px; font-weight: 600; color: var(--blue); }
+  .phase-badge { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 600; }
+
+  /* ========== MEMO (BULLETED LIST CARDS + SIDE NAV) ========== */
+  .memo-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; }
+  .stat-val { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+  .stat-lbl { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+
+  .flashcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px 28px; box-shadow: var(--shadow-2); }
+  .fc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; flex-wrap: wrap; }
+  .fc-title { font-size: 19px; font-weight: 700; margin-bottom: 14px; }
+  .fc-body { background: var(--bg); padding: 18px 20px; border-radius: var(--radius-md); border: 1px solid var(--border); font-size: 16px; line-height: 1.85; }
+  .fc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .fc-list li {
+    position: relative; padding-left: 18px;
+  }
+  .fc-list li::before {
+    content: ""; position: absolute; left: 0; top: 11px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--blue);
+  }
+  .cloze {
+    display: inline-block; min-width: 64px; padding: 0 9px; margin: 0 3px;
+    border-radius: 8px; background: var(--surface-blue); color: transparent;
+    border: 1.5px dashed var(--blue); cursor: pointer; user-select: none;
+    transition: all .18s; font-weight: 600; position: relative;
+  }
+  .cloze::after { content: "点击揭示"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--blue); font-size: 11.5px; font-weight: 500; }
+  .cloze.revealed { background: #e6f4ea; color: #0d652d; border-style: solid; border-color: #81c995; }
+  .cloze.revealed::after { display: none; }
+  .fc-hint { margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: var(--surface-amber); color: #5c3400; font-size: 13.5px; display: none; }
+  .fc-hint.show { display: block; }
+  .fsrs-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 20px; }
+  .fsrs-btn { border: 1px solid var(--border-strong); border-radius: 14px; padding: 12px 8px; background: var(--surface); cursor: pointer; font-family: inherit; text-align: center; transition: all .15s; }
+  .fsrs-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-1); }
+  .fsrs-btn .f-lbl { font-size: 14px; font-weight: 600; } .fsrs-btn .f-int { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+  .fsrs-again { border-color: #f6aea9; background: #fff5f5; color: var(--red); }
+  .fsrs-hard { border-color: #fdd663; background: #fffdf2; color: var(--amber); }
+  .fsrs-good { border-color: #aecbfa; background: #f4f8ff; color: var(--blue); }
+  .fsrs-easy { border-color: #a8dab5; background: #f2fbf5; color: var(--green); }
+
+  /* ========== PRACTICE (ZHICE ONLY + SIDE NAV) ========== */
+  .practice-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 14px; }
+  .timer-pill { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; padding: 5px 14px; border-radius: var(--radius-pill); background: var(--surface-2); }
+  .practice-stage { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px 26px; box-shadow: var(--shadow-1); overflow: hidden; min-height: 440px; }
+  .q-table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 13px; }
+  .q-table th, .q-table td { border: 1px solid var(--border-strong); padding: 7px 8px; text-align: center; }
+  .q-table th { background: var(--surface-2); font-weight: 600; }
+  .q-stem { font-size: 16px; font-weight: 600; margin: 12px 0 18px; line-height: 1.7; }
+  .opt-list { display: grid; gap: 10px; }
+  .opt-btn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 13px 16px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); font-family: inherit; font-size: 14.5px; color: var(--text); cursor: pointer; transition: all .15s; }
+  .opt-btn:hover { background: var(--bg); border-color: var(--border-strong); }
+  .opt-btn.selected { border-color: var(--blue); background: var(--surface-blue); color: #174ea6; font-weight: 600; }
+  .opt-btn.correct { border-color: var(--green); background: var(--surface-green); color: #0d652d; }
+  .opt-btn.wrong { border-color: var(--red); background: var(--surface-red); color: var(--red); }
+  .opt-letter { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+
+  .draft-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; touch-action: none; }
+  .draft-canvas.drawing { pointer-events: auto; cursor: crosshair; background: rgba(26, 115, 232, 0.015); }
+  .draft-toolbar { position: sticky; top: 72px; z-index: 25; display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px; margin-bottom: 12px; border-radius: var(--radius-pill); background: #202124; color: #fff; box-shadow: var(--shadow-2); width: fit-content; }
+  .draft-toolbar.show { display: flex; }
+  .pen-swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .pen-swatch.active { border-color: #fff; transform: scale(1.15); }
+  .dt-btn { border: none; background: rgba(255,255,255,0.14); color: #fff; padding: 5px 11px; border-radius: var(--radius-pill); font-size: 12px; cursor: pointer; font-family: inherit; }
+  .dt-btn.active { background: var(--blue); }
+
+  .sheet-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sheet-num { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 12.5px; font-weight: 600; cursor: pointer; display: grid; place-items: center; }
+  .sheet-num.current { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(26,115,232,0.2); }
+  .sheet-num.answered { background: var(--surface-blue); color: var(--blue); border-color: var(--blue); }
+  .sheet-num.is-correct { background: var(--surface-green); color: var(--green); border-color: var(--green); }
+  .sheet-num.is-wrong { background: var(--surface-red); color: var(--red); border-color: var(--red); }
+
+  /* AI Drawer */
+  .ai-drawer { position: fixed; right: 0; top: 0; bottom: 0; width: 400px; max-width: 100vw; background: var(--surface); border-left: 1px solid var(--border); box-shadow: -6px 0 24px rgba(0,0,0,0.12); z-index: 55; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .22s ease; }
+  .ai-drawer.open { transform: translateX(0); }
+  .ai-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .ai-msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--bg); }
+  .ai-bubble { max-width: 90%; padding: 11px 14px; border-radius: 16px; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; }
+  .ai-bubble.user { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 4px; }
+  .ai-bubble.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+  .ai-quick { padding: 8px 14px; border-top: 1px solid var(--border); display: flex; gap: 6px; overflow-x: auto; }
+  .ai-foot { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: flex-end; background: var(--surface); }
+  .ai-input { flex: 1; border: 1px solid var(--border-strong); border-radius: 14px; padding: 9px 12px; font-family: inherit; font-size: 14px; resize: none; max-height: 110px; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(32,33,36,0.45); z-index: 60; display: none; place-items: center; padding: 16px; }
+  .modal-backdrop.open { display: grid; }
+  .modal-box { background: var(--surface); border-radius: var(--radius-lg); padding: 22px 24px; width: 100%; max-width: 520px; box-shadow: var(--shadow-2); max-height: 88vh; overflow-y: auto; }
+  .form-row { margin-bottom: 12px; }
+  .form-row label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+  .form-input, .form-select, .form-textarea { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border-strong); font-family: inherit; font-size: 14px; color: var(--text); background: var(--surface); }
+  .form-textarea { min-height: 110px; resize: vertical; }
+
+  .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px); background: #202124; color: #fff; padding: 10px 20px; border-radius: var(--radius-pill); font-size: 13.5px; font-weight: 500; opacity: 0; pointer-events: none; transition: all .22s; z-index: 80; box-shadow: var(--shadow-2); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 1024px) {
+    .planner-grid { grid-template-columns: 1fr; }
+    .motto-chip { display: none; }
+    .split-layout { grid-template-columns: 205px minmax(0, 1fr); gap: 14px; }
+  }
+  @media (max-width: 767px) {
+    .nav-rail { top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: var(--bottom-h); flex-direction: row; justify-content: space-around; border-right: none; border-top: 1px solid var(--border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+    .brand-logo { display: none; }
+    .nav-item { width: auto; flex: 1; padding: 4px 2px; }
+    .main-wrap { margin-left: 0; padding-bottom: calc(var(--bottom-h) + 16px); }
+    .topbar { padding: 0 12px; height: 56px; }
+    .topbar-title { font-size: 16px; }
+    .countdown-chip { display: none; }
+    .content { padding: 14px 12px 24px; }
+    .cal-scroll { display: none; }
+    .mobile-agenda { display: block; }
+    .split-layout { grid-template-columns: 1fr; }
+    .side-nav { display: none; }
+    .mobile-select-bar { display: block; }
+    .memo-stats { grid-template-columns: repeat(2, 1fr); }
+    .flashcard { padding: 18px 16px; }
+    .fsrs-row { grid-template-columns: repeat(2, 1fr); }
+    .phase-card { grid-template-columns: 1fr; gap: 6px; }
+    .practice-stage { padding: 16px 14px; }
+    .toast { bottom: 84px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Material Navigation Rail -->
+  <nav class="nav-rail" aria-label="主导航">
+    <div class="brand-logo" id="brand-logo" title="向光而行 · 星光不负赶路人 · 2027 一战上岸">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 2l1.8 4.6L18.5 8l-4.7 1.4L12 14l-1.8-4.6L5.5 8l4.7-1.4L12 2z"/>
+        <path d="M4 19.5c2.2-1.4 5-1.8 8-1.2 3-.6 5.8-.2 8 1.2"/>
+        <path d="M12 14.5v4"/>
+      </svg>
+    </div>
+    <button class="nav-item active" data-tab="planner">
+      <span class="nav-pill"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+      <span>动态规划</span>
+    </button>
+    <button class="nav-item" data-tab="memo">
+      <span class="nav-pill"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+      <span class="nav-badge blue" id="badge-due">0</span>
+      <span>挖空背书</span>
+    </button>
+    <button class="nav-item" data-tab="practice">
+      <span class="nav-pill"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+      <span>职测刷题</span>
+    </button>
+    <button class="nav-item" data-tab="mistakes">
+      <span class="nav-pill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+      <span class="nav-badge hidden" id="badge-mistakes">0</span>
+      <span>错题复盘</span>
+    </button>
+  </nav>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-title" id="topbar-title">动态规划</span>
+        <span class="countdown-chip" id="countdown-chip">距2027春季笔试约 109 天</span>
+        <span class="motto-chip">向光而行 · 护腰优先 · 21:30收工</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm btn-ai" id="btn-open-ai">✦ AI 助教</button>
+        <button class="btn btn-sm" id="btn-backup" title="跨设备备份或恢复">备份</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ==================== 1. PLANNER ==================== -->
+      <section class="view-section active" id="view-planner">
+        <div class="card-header" style="margin-bottom:14px;">
+          <div class="segmented" id="planner-mode">
+            <button class="seg-btn active" data-pmode="week">周日历（精确到小时）</button>
+            <button class="seg-btn" data-pmode="roadmap">中长期规划 & 招考时间线</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" id="week-controls">
+            <div class="segmented" id="week-parity">
+              <button class="seg-btn active" data-parity="odd">单周（含研习）</button>
+              <button class="seg-btn" data-parity="even">双周</button>
+            </div>
+            <button class="btn btn-sm" id="btn-toggle-work">隐藏课表</button>
+            <button class="btn btn-sm btn-primary" id="btn-add-event">+ 添加安排</button>
+          </div>
+        </div>
+
+        <div id="planner-week-wrap" class="planner-grid">
+          <div>
+            <div class="legend-row" style="margin-bottom:10px;">
+              <span class="legend-dot dot-study">职测学习</span>
+              <span class="legend-dot dot-essay">综应纸笔</span>
+              <span class="legend-dot dot-health">冬季护腰运动</span>
+              <span class="legend-dot dot-rest">午休/自由保护</span>
+              <span class="legend-dot dot-work">课表与值班</span>
+              <span class="beta-hint" style="margin-left:auto;font-size:11.5px;color:var(--text-3);">点击学习块可直接打卡完成</span>
+            </div>
+            <div class="cal-scroll"><div class="cal-header" id="cal-header"></div><div class="cal-body" id="cal-body"></div></div>
+            <div class="mobile-agenda"><div class="day-tabs" id="mobile-day-tabs"></div><div id="mobile-agenda-list"></div></div>
+          </div>
+
+          <div style="display:grid;gap:14px;">
+            <div class="card">
+              <div class="card-header" style="margin-bottom:10px;">
+                <div><div class="card-title">本周轻量任务池</div><div class="card-sub beta-hint">15–40 分钟可随时拆解，不叠欠账</div></div>
+                <span class="tag tag-blue" id="task-progress-tag">0/0</span>
+              </div>
+              <div id="task-pool-list"></div>
+              <button class="btn btn-sm" style="width:100%;margin-top:6px;" id="btn-add-task">+ 新增轻量任务</button>
+            </div>
+            <div class="card beta-hint" style="background:var(--surface-green);border-color:#ceead6;">
+              <div class="card-title" style="color:var(--green);font-size:14.5px;margin-bottom:6px;">冬季护腰与精力底线</div>
+              <div style="font-size:12.5px;color:#0d652d;line-height:1.6;">
+                • <b>白天有太阳</b>：户外散步/快走 20–30 分钟<br>
+                • <b>居家晚间</b>：15 分钟臀桥/鸟狗式/猫牛拉伸<br>
+                • <b>动态调课</b>：右上角「✦ AI 助教」已接 DeepSeek，随时语音/打字调整计划
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="planner-roadmap-wrap" style="display:none;">
+          <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg,#e8f0fe 0%,#f3e8fd 100%);border:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <div style="font-size:17px;font-weight:700;color:#174ea6;">2027 武汉事业单位 D 类（中学英语）双线作战图</div>
+                <div class="beta-hint" style="font-size:13px;color:#3c4043;margin-top:4px;">港城大英语语言硕士 + 中小学一级教师 + 7年一线教龄 → <b>岗位池宽裕、面试占优，D 类笔试是唯一胜负手</b></div>
+              </div>
+              <div class="chip-row">
+                <span class="tag tag-blue">春季统招：预计2月中公告 / 3月底笔试</span>
+                <span class="tag tag-purple">暑期专项：预计7月初公告 / 7月中笔试</span>
+              </div>
+            </div>
+          </div>
+          <div class="roadmap-list" id="roadmap-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. MEMO (SIDE DIRECTORY NAV + BULLET CARDS) ==================== -->
+      <section class="view-section" id="view-memo">
+        <div class="memo-stats">
+          <div class="stat-box"><div class="stat-val" style="color:var(--blue);" id="st-due">0</div><div class="stat-lbl">今日待复习</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--green);" id="st-mastered">0</div><div class="stat-lbl">已熟练掌握</div></div>
+          <div class="stat-box"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">总题卡数</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--purple);" id="st-reviewed">0</div><div class="stat-lbl">今日已背诵</div></div>
+        </div>
+
+        <div class="mobile-select-bar">
+          <select class="form-select" id="memo-mobile-select"></select>
+        </div>
+
+        <div class="split-layout">
+          <aside class="side-nav" id="memo-side-nav"></aside>
+          <div>
+            <div class="card-header" style="margin-bottom:12px;">
+              <div style="font-weight:600;font-size:15px;" id="memo-cur-heading">全部知识点</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="segmented" id="memo-queue-mode">
+                  <button class="seg-btn active" data-qmode="due">到期队列</button>
+                  <button class="seg-btn" data-qmode="all">浏览全部</button>
+                </div>
+                <button class="btn btn-sm btn-tonal" id="btn-import-cards">+ 导入题卡</button>
+              </div>
+            </div>
+            <div id="memo-stage"></div>
+            <div class="beta-hint" style="text-align:center;font-size:12px;color:var(--text-3);margin-top:14px;">
+              开源 <b>FSRS</b> 遗忘曲线调度 · 含《职测考点默写2页纸》全部核心公式口诀 +《超格 mini 综D》1–7专题共 40 张列表式挖空卡
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. PRACTICE (ZHICE ONLY + SIDE DIRECTORY NAV) ==================== -->
+      <section class="view-section" id="view-practice">
+        <div class="mobile-select-bar">
+          <select class="form-select" id="prac-mobile-select"></select>
+        </div>
+
+        <div class="split-layout">
+          <aside class="side-nav" id="prac-side-nav"></aside>
+          <div>
+            <div class="practice-topbar">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-weight:700;font-size:15px;" id="prac-progress">第 1 / 29 题</span>
+                <span class="tag tag-blue" id="prac-module-tag">资料分析</span>
+                <span class="tag" id="prac-source-tag">2018联考真题</span>
+                <span class="timer-pill" id="prac-timer">00:00</span>
+                <button class="btn btn-sm" id="btn-timer-toggle">暂停</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-tonal" id="btn-draft-toggle">开启草稿蒙版</button>
+                <button class="btn btn-sm" id="btn-star-q">收藏错题</button>
+                <button class="btn btn-sm btn-primary" id="btn-submit-quiz">交卷评分</button>
+              </div>
+            </div>
+
+            <div class="draft-toolbar" id="draft-toolbar">
+              <span style="font-size:12px;font-weight:600;margin-right:4px;">草稿蒙版</span>
+              <button class="pen-swatch active" data-color="#d93025" data-width="2.4" data-alpha="1" style="background:#d93025;" title="红笔"></button>
+              <button class="pen-swatch" data-color="#1a73e8" data-width="2.4" data-alpha="1" style="background:#1a73e8;" title="蓝笔"></button>
+              <button class="pen-swatch" data-color="#fbbc04" data-width="14" data-alpha="0.32" style="background:#fbbc04;" title="荧光笔高亮"></button>
+              <button class="dt-btn" id="btn-eraser">橡皮</button>
+              <button class="dt-btn" id="btn-undo-stroke">撤销</button>
+              <button class="dt-btn" id="btn-clear-draft">清空</button>
+              <button class="dt-btn active" id="btn-pen-only">防手掌误触: 开</button>
+              <button class="dt-btn" id="btn-close-draft" style="background:#1a73e8;">完成退出蒙版</button>
+            </div>
+
+            <div class="practice-stage" id="practice-stage">
+              <div id="question-container"></div>
+              <canvas class="draft-canvas" id="draft-canvas"></canvas>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px;flex-wrap:wrap;">
+              <button class="btn" id="btn-prev-q">← 上一题</button>
+              <div class="sheet-grid" id="answer-sheet"></div>
+              <button class="btn btn-primary" id="btn-next-q">下一题 →</button>
+            </div>
+            <div id="quiz-result-box" class="card" style="display:none;margin-top:16px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. MISTAKES ==================== -->
+      <section class="view-section" id="view-mistakes">
+        <div class="card-header">
+          <div>
+            <div class="card-title">错题复盘</div>
+            <div class="card-sub beta-hint">交卷自动收录错题，保留当时的草稿笔迹，并支持一键呼叫 AI 助教做深度错因诊断</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-tonal" id="btn-export-mistakes">导出错题JSON</button>
+          </div>
+        </div>
+        <div id="mistakes-list"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- AI Assistant Drawer -->
+<aside class="ai-drawer" id="ai-drawer">
+  <div class="ai-head">
+    <div>
+      <div style="font-weight:700;font-size:15.5px;">✦ AI 备考助教</div>
+      <div style="font-size:11.5px;color:var(--text-2);" id="ai-status-lbl">未配置 API Key</div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-sm" id="btn-ai-settings">配置API</button>
+      <button class="btn btn-sm" id="btn-close-ai">关闭</button>
+    </div>
+  </div>
+  <div class="ai-msgs" id="ai-msgs">
+    <div class="ai-bubble bot">你好！我可以随时结合你的课表、今日完成进度和错题，帮你：
+• 实时动态调整明后天学习计划
+• 把讲义或口诀一键转成列表式挖空卡并导入背书库
+• 拆解职测错题的速算/逻辑秒杀思路</div>
+  </div>
+  <div class="ai-quick">
+    <button class="chip" style="padding:4px 10px;font-size:12px;" data-qprompt="我今天工作有点累，没完成原定任务，请根据我当前的日历和任务池，轻量化重排明后两天计划，保护休息和护腰。">今天累了动态调课</button>
+    <button class="chip" style="padding:4px 10px;font-size:12px;" data-qprompt="请帮我把「德育原则（导向性、疏导性、尊重与严格要求相结合、知行合一、因材施教、长善救失、教育影响一致性）」做成 2 张 JSON 挖空卡，每点换行用\\n分隔。">生成德育原则挖空卡</button>
+  </div>
+  <div class="ai-foot">
+    <textarea class="ai-input" id="ai-input" rows="2" placeholder="输入反馈、调课需求或粘贴背诵材料..."></textarea>
+    <button class="btn btn-primary" id="btn-ai-send" style="height:40px;">发送</button>
+  </div>
+</aside>
+
+<div class="modal-backdrop" id="modal"><div class="modal-box" id="modal-body"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   1. FSRS-LITE SCHEDULER (Open-source FSRS inspired, MIT)
+   ========================================================= */
+const FSRS = {
+  schedule(card, rating, now = Date.now()) {
+    const DAY = 86400000;
+    let s = card.stability || 0, d = card.difficulty || 5.0, reps = card.reps || 0, lapses = card.lapses || 0, intervalDays = 0;
+    if (reps === 0) {
+      const initS = { 1: 0.007, 2: 0.5, 3: 1.5, 4: 4.0 };
+      s = initS[rating]; d = Math.min(10, Math.max(1, 5.5 - (rating - 3) * 1.1));
+      intervalDays = rating === 1 ? 0.007 : Math.max(1, Math.round(s));
+      if (rating === 1) lapses += 1; else reps += 1;
+    } else {
+      d = Math.min(10, Math.max(1, d - 0.6 * (rating - 3)));
+      if (rating === 1) { lapses += 1; s = Math.max(0.4, s * 0.35); intervalDays = 0.007; }
+      else {
+        reps += 1;
+        const factor = rating === 2 ? 1.25 : rating === 3 ? (2.2 - (d - 1) * 0.08) : (3.1 - (d - 1) * 0.1);
+        s = Math.max(1, s * Math.max(1.15, factor));
+        intervalDays = Math.min(90, Math.max(1, Math.round(s)));
+      }
+    }
+    return { stability: Number(s.toFixed(2)), difficulty: Number(d.toFixed(2)), reps, lapses, due: now + intervalDays * DAY, lastReviewed: now, intervalLabel: intervalDays < 0.1 ? '10分钟后' : `${intervalDays}天后` };
+  },
+  preview(card, rating) { return this.schedule({ ...card }, rating).intervalLabel; }
+};
+
+/* =========================================================
+   2. SCHEDULE & ROADMAP
+   ========================================================= */
+const WEEK_DAYS = [
+  { key: 0, dow: '周一', date: '12/7' }, { key: 1, dow: '周二', date: '12/8' },
+  { key: 2, dow: '周三', date: '12/9' }, { key: 3, dow: '周四', date: '12/10', today: true },
+  { key: 4, dow: '周五', date: '12/11' }, { key: 5, dow: '周六', date: '12/12' }, { key: 6, dow: '周日', date: '12/13' }
+];
+const WORK_SCHEDULE = [
+  { id:'w-m0', day:0, start:'06:50', end:'07:20', title:'3班早自习', cat:'work' },
+  { id:'w-t0', day:1, start:'06:50', end:'07:20', title:'4班早自习', cat:'work' },
+  { id:'w-w0', day:2, start:'06:50', end:'07:20', title:'3班早自习', cat:'work' },
+  { id:'w-th0', day:3, start:'06:50', end:'07:20', title:'4班早自习', cat:'work' },
+  { id:'w-f0', day:4, start:'06:50', end:'07:20', title:'3班早自习', cat:'work' },
+  { id:'w-s0', day:5, start:'06:50', end:'07:20', title:'4班早自习', cat:'work' },
+  { id:'w-m1', day:0, start:'09:00', end:'10:30', title:'3班/4班英语', cat:'work' },
+  { id:'w-t1', day:1, start:'07:50', end:'09:40', title:'4班英语×2', cat:'work' },
+  { id:'w-t2', day:1, start:'15:10', end:'16:45', title:'3班英语×2', cat:'work' },
+  { id:'w-t3', day:1, start:'18:30', end:'22:00', title:'3班晚自习值班', cat:'work' },
+  { id:'w-w1', day:2, start:'09:50', end:'12:10', title:'4班英阅 / 3班英语+英阅', cat:'work' },
+  { id:'w-w2', day:2, start:'12:50', end:'13:10', title:'查寝', cat:'work' },
+  { id:'w-w3', day:2, start:'16:55', end:'17:35', title:'4班研习（单周）', cat:'work', parity:'odd' },
+  { id:'w-th1', day:3, start:'07:50', end:'08:30', title:'3班英语', cat:'work' },
+  { id:'w-th2', day:3, start:'09:50', end:'10:30', title:'4班英语', cat:'work' },
+  { id:'w-f1', day:4, start:'09:50', end:'12:10', title:'3班英语 / 4班英语×2', cat:'work' },
+  { id:'w-f2', day:4, start:'12:50', end:'13:10', title:'查寝', cat:'work' },
+  { id:'w-f3', day:4, start:'16:55', end:'17:35', title:'3班研习（单周）', cat:'work', parity:'odd' },
+  { id:'w-f4', day:4, start:'18:30', end:'22:00', title:'4班晚自习值班', cat:'work' },
+  { id:'w-s1', day:5, start:'07:50', end:'09:40', title:'4班/3班英语B', cat:'work' },
+  { id:'r-m', day:0, start:'12:20', end:'14:20', title:'午休保护', cat:'rest' },
+  { id:'r-t', day:1, start:'12:20', end:'14:20', title:'午休保护', cat:'rest' },
+  { id:'r-w', day:2, start:'13:15', end:'14:50', title:'午休保护', cat:'rest' },
+  { id:'r-th', day:3, start:'12:20', end:'14:20', title:'午休保护', cat:'rest' },
+  { id:'r-f', day:4, start:'13:15', end:'14:50', title:'午休保护', cat:'rest' }
+];
+const DEFAULT_STUDY_EVENTS = [
+  { id:'s-1', day:3, start:'14:30', end:'15:10', title:'资料分析热身+公式背诵', cat:'study', note:'职测刷题Tab做资料分析+背百化分', done:false },
+  { id:'s-2', day:3, start:'19:30', end:'20:45', title:'高照资料第1/3讲+独练(可选)', cat:'study', note:'视精力与腰部状态，21:30前收工', done:false },
+  { id:'s-3', day:3, start:'20:55', end:'21:15', title:'居家护腰核心/拉伸', cat:'health', note:'臀桥+鸟狗式+猫牛拉伸，微热不出大汗', done:false },
+  { id:'s-4', day:4, start:'15:00', end:'15:40', title:'综应案例1纸笔手写与订正', cat:'essay', note:'传统纸笔模拟，练材料取证与分条措施', done:false },
+  { id:'s-5', day:5, start:'10:30', end:'11:00', title:'晴天户外散步/快走', cat:'health', note:'周六上午下课后晒太阳放松腰背', done:false },
+  { id:'s-6', day:5, start:'14:30', end:'16:30', title:'【弹性半天】2026-03-29职测诊断', cat:'study', note:'周六下午或周日二选一；注意第14页防剧透', done:false },
+  { id:'s-7', day:6, start:'10:00', end:'10:30', title:'户外散步+挖空背书10分钟', cat:'health', note:'周日其余时间全天自由休息', done:false }
+];
+const DEFAULT_TASKS = [
+  { id:'t1', text:'Finder清空「99_待删除_历史审计备份」释放171MB', module:'整理', mins:2, done:false },
+  { id:'t2', text:'背诵职测「百化分」与资料分析核心公式卡', module:'职测背诵', mins:15, done:false },
+  { id:'t3', text:'刷 2018 联考真题「资料分析」5 题（开蒙版列式）', module:'资料分析', mins:15, done:false },
+  { id:'t4', text:'综应案例1 传统纸笔手写（200–250字）', module:'综应纸笔', mins:30, done:false },
+  { id:'t5', text:'周末弹性半天：2026-03-29 未见职测 D 90分钟诊断', module:'整卷诊断', mins:100, done:false }
+];
+const ROADMAP_PHASES = [
+  { date:'12月中旬（当前）', status:'进行中', badgeClass:'tag-blue', current:true, title:'第一阶段：未见真题诊断 + 轻装开跑', desc:'用 2026-03-29 湖北 D 类未见真题分周末测出底牌；职测网页刷题+防误触蒙版，综应坚持纸笔模拟。' },
+  { date:'12月下旬 — 1月30日', status:'学期内推进', badgeClass:'tag-purple', title:'第二阶段：双主线靶向补课（资料分析 30% + 综应中学 35%）', desc:'每周 8–10h 弹性节奏（忙周降 4–5h）。高照资料吃透基期/现期/增长率/比重；南柚综应练透案例/辨析/方案；每天 15 分钟 FSRS 背公式与理论。' },
+  { date:'1月31日 — 2月20日（21天）', status:'寒假加速 + 纯旅游', badgeClass:'tag-green', title:'第三阶段：寒假黄金窗口（5–7天旅游 + 春节 + 10天居家30h）', desc:'痛快旅游充电不内耗；居家约 10 天每天专注 3 小时（≈30h），完成判断推理薄弱专题与数量送分模型。出发前备齐电子证件迎接 2 月春季公告。' },
+  { date:'2月下旬 — 3月中旬', status:'报名选岗 + 真题计时', badgeClass:'tag-amber', title:'第四阶段：精准选岗 + 历年真题成套提速', desc:'按已固化筛岗规则（中心城区/东湖高新青年岗 + 不卡区优的骨干岗）稳妥报名；用 2025-03-29 联考真题和近 5 年 D 类套卷练考场取舍。' },
+  { date:'3月下旬 — 4月初（备选7月）', status:'全真冲刺', badgeClass:'tag-red', title:'第五阶段：210分钟全真纸笔连考 + 错题回炉', desc:'考前两周只刷错题本与高频挖空卡，保持睡眠与护腰状态进场。如春季未果，无缝衔接 7 月教育专项兜底。' }
+];
+
+/* =========================================================
+   3. 40 STRUCTURED BULLET-POINT CLOZE CARDS (ZHICE + ZONGYING)
+      Note: Use '\n' between items so they render as clean bullet lists!
+   ========================================================= */
+const DEFAULT_CARDS = [
+  /* --- 职测 · 资料分析 (5张，来自《2026 职测考点默写2页纸》) --- */
+  { id:'z01', group:'职测 · 公式与口诀', cat:'资料分析', source:'职测默写2页纸', title:'资料分析必背「百化分」核心表（1/2 ~ 1/16）',
+    text:'1/2 = {{50%}}，1/3 ≈ {{33.3%}}，1/4 = {{25%}}，1/5 = {{20%}}\n1/6 ≈ {{16.7%}}，1/7 ≈ {{14.3%}}，1/8 = {{12.5%}}，1/9 ≈ {{11.1%}}\n1/11 ≈ {{9.1%}}，1/12 ≈ {{8.3%}}，1/13 ≈ {{7.7%}}，1/14 ≈ {{7.1%}}\n1/15 ≈ {{6.7%}}，1/16 = {{6.25%}}，1/17 ≈ {{5.9%}}，1/18 ≈ {{5.6%}}，1/19 ≈ {{5.3%}}',
+    hint:'增长量速算神器：当 r ≈ 1/n 时，增长量 ≈ 现期 ÷ (n+1)；r ≈ -1/n 时，减少量 ≈ 现期 ÷ (n-1)。' },
+  { id:'z02', group:'职测 · 公式与口诀', cat:'资料分析', source:'职测默写2页纸', title:'基期、现期与增长量核心公式',
+    text:'基期量 = 现期 − 增长量 = {{现期 ÷ (1 + r)}}\n现期量 = 基期 + 增长量 = {{基期 × (1 + r)}}\n间隔基期 = {{现期 ÷ (1 + r间)}}\n一般增长量 = 现期 − 基期 = {{基期 × r}}\n年均增长量 = {{(末期 − 初期) ÷ n}}',
+    hint:'注意区分“间隔基期”与“一般基期”；年均增长量年份差 n = 末年 − 初年。' },
+  { id:'z03', group:'职测 · 公式与口诀', cat:'资料分析', source:'职测默写2页纸', title:'增长率全家桶（一般 / 间隔 / 混合 / 乘积 / 平均数）',
+    text:'一般增长率 = (现期 − 基期) ÷ 基期 = {{增长量 ÷ (现期 − 增长量)}}\n间隔增长率：r间 = {{r1 + r2 + r1 × r2}}\n乘积增长率（C = A × B）：c% = {{a% + b% + a% × b%}}\n平均数增长率 = {{(a − b) ÷ (1 + b)}}\n混合增长率口诀：混合后{{居中}}，偏向{{基期量大}}的一方，距离与量成{{反比}}',
+    hint:'看到“2025比2023增长”→ 间隔增长率；看到“进出口=进口+出口”→ 混合增长率。' },
+  { id:'z04', group:'职测 · 公式与口诀', cat:'资料分析', source:'职测默写2页纸', title:'比重、平均数、倍数与贡献率公式',
+    text:'现期比重 = 部分 ÷ 整体 = A ÷ B\n基期比重 / 基期平均数 / 基期倍数 = {{(A ÷ B) × [(1 + b) ÷ (1 + a)]}}\n两期比重差（百分点）= {{(A ÷ B) × [(a − b) ÷ (1 + a)]}}\n增长贡献率 = {{部分增长量 ÷ 整体增长量}}\n拉动增长率 = {{部分增长量 ÷ 整体基期量}}',
+    hint:'两期比重升降速判：部分增速 a > 整体增速 b 则比重上升，且上升百分点通常小于 |a − b|。' },
+  { id:'z05', group:'职测 · 公式与口诀', cat:'资料分析', source:'职测默写2页纸', title:'高频平方数、五年规划与单位换算陷阱',
+    text:'高频平方：11²={{121}}，12²={{144}}，13²={{169}}，14²={{196}}，15²={{225}}，16²={{256}}，17²={{289}}，18²={{324}}，19²={{361}}\n单位换算：1 公顷 = {{15}} 亩；1 吨 = {{2000}} 斤\n五年规划：十三五为 {{2016–2020}}；十四五为 {{2021–2025}}',
+    hint:'资料分析坑点常考“公顷 vs 亩”“吨 vs 公斤/斤”“亿元 vs 万元”！' },
+
+  /* --- 职测 · 数量关系 (2张) --- */
+  { id:'z06', group:'职测 · 公式与口诀', cat:'数量关系', source:'高照拿分稳稳班', title:'数量关系四大必拿送分模型公式',
+    text:'工程问题（只给时间）：设工作总量为时间的{{最小公倍数}}，再求各自效率\n相遇问题：相遇路程 = {{(V1 + V2) × t}}\n追及问题：追及路程 = {{(V1 − V2) × t}}\n最不利构造（保证至少 N 个）：答案 = {{最不利情况数 + 1}}\n等差数列求和 = 项数 × {{中位数（平均数）}}',
+    hint:'考场策略：数量关系只做工程、比例、行程、最不利、基础方程这几类送分题，其余果断取舍。' },
+  { id:'z07', group:'职测 · 公式与口诀', cat:'数量关系', source:'职测口诀卡', title:'数量关系倍数特性与选项代入秒杀口诀',
+    text:'比例倍数特性：若 A∶B = m∶n（互质），则 A 是 {{m}} 的倍数，B 是 {{n}} 的倍数，A+B 是 {{m+n}} 的倍数\n年龄问题：优先{{代入选项}}验证，或抓住两人{{年龄差不变}}\n复杂计算尾数不同：直接用{{尾数法}}秒杀\n奇偶特性：三奇一偶优先验{{偶}}，和差同奇偶',
+    hint:'遇到比例、分数、百分数、倍数，第一时间先看选项能否整除秒杀！' },
+
+  /* --- 职测 · 判断推理 (3张) --- */
+  { id:'z08', group:'职测 · 公式与口诀', cat:'判断推理', source:'职测默写2页纸', title:'图形推理四大维度看图顺序口诀',
+    text:'元素组成相同 → 看{{位置规律}}（平移、旋转、翻转）\n元素组成相似 → 看{{样式规律}}（加减同异、黑白运算、遍历）\n元素组成不同 → 先看{{属性规律}}（对称、曲直、开闭）\n属性无规律 → 再数{{数量规律}}（点、线/笔画、角、面、素）',
+    hint:'对称性、一笔画（奇点数为 0 或 2）、面数量是事业单位 D 类图推最高频三大考点！' },
+  { id:'z09', group:'职测 · 公式与口诀', cat:'判断推理', source:'职测默写2页纸', title:'翻译推理必背公式（前推后 / 后推前 / 摩根）',
+    text:'前 → 后标志词：{{如果…那么…}}、只要…就…、若…则…、所有…都…\n后 → 前标志词：{{只有…才…}}、不…不…、除非…否则不…\n逆否等价口诀：{{肯前必肯后}}，{{否后必否前}}，否前肯后不确定\n或关系（A 或 B）否一推一：{{¬A → B}}，{{¬B → A}}\n摩根定律：¬(A 且 B) = {{¬A 或 ¬B}}；¬(A 或 B) = {{¬A 且 ¬B}}',
+    hint:'记牢：“只有 P 才 Q”是 Q → P，千万别反！' },
+  { id:'z10', group:'职测 · 公式与口诀', cat:'判断推理', source:'职测默写2页纸', title:'类比推理三大核心关系梳理',
+    text:'语义关系：近义、反义、{{象征义}}（比喻义）\n逻辑关系：全同、{{并列}}（矛盾/反对）、{{包含}}（种属/组成）、交叉、对应（原料/功能/场所/因果）\n语法关系：{{主谓}}、{{动宾}}、偏正（修饰）',
+    hint:'一级关系选不出时，立刻二级辨析：词性、感情色彩、必然/或然、物理/化学变化。' },
+
+  /* --- 职测 · 言语理解 (2张) --- */
+  { id:'z11', group:'职测 · 公式与口诀', cat:'言语理解', source:'职测默写2页纸', title:'中心理解行文结构与慎选干扰项特征',
+    text:'高频重点标志：{{转折之后}}、{{因果结论}}、{{对策句}}（应该/必须/需要）\n常见行文脉络：总-分、分-总、总-分-总、分-总-分、并列（分-分需全面概括）\n高频错误陷阱：{{偷换概念}}、{{无中生有}}、{{绝对化}}（唯一/彻底/所有）、{{扩大范围}}、无关对比',
+    hint:'做片段阅读先找主题词和转折/对策句，再排除绝对化与无中生有选项。' },
+  { id:'z12', group:'职测 · 公式与口诀', cat:'言语理解', source:'职测默写2页纸', title:'逻辑填空解题两步法（找对应 + 辨选项）',
+    text:'第一步找语境对应：{{解释说明}}（破折号/冒号/同义替换）、{{逻辑关系}}（转折/并列/递进）、形象化照应\n第二步辨析选项差异：{{语素差异}}、{{语义轻重}}、{{固定搭配}}、{{感情色彩}}与语体风格',
+    hint:'先看空前空后的搭配对象与提示词，不要只凭语感硬读。' },
+
+  /* --- 综应中学 · 必背理论 (28张，全部重构为清晰的列表分行排版！) --- */
+  { id:'c01', group:'综应中学 · 必背理论', cat:'一·师德与五观', source:'专题1·教育观', title:'素质教育的核心内涵（四句话）',
+    text:'素质教育是{{面向全体学生}}的教育（人人有受教育机会）\n素质教育是促进学生{{全面发展}}（德智体美劳和谐发展）的教育\n素质教育是促进学生{{个性发展}}（尊重个体差异、因材施教）的教育\n素质教育是以培养学生的{{创新精神和实践能力}}为重点的教育',
+    hint:'案例示例：不能只喜欢优等生或搞题海战术；对“鬼点子”多的学生应鼓励表扬而非讽刺挖苦。' },
+  { id:'c02', group:'综应中学 · 必背理论', cat:'一·师德与五观', source:'专题1·教育观', title:'考试的三大功能与多元评价',
+    text:'考试具有{{诊断}}、{{反馈}}、{{鉴定}}三大功能\n批判的不是考试本身，而是不能将考试作为{{唯一的评价方式}}\n坚持{{定量与定性相结合}}，运用作业、观察法、谈话法、{{成长记录袋}}等多元方式评价学生',
+    hint:'高频辨析：“素质教育就是要取消考试” → 错误！' },
+  { id:'c03', group:'综应中学 · 必背理论', cat:'一·师德与五观', source:'专题1·学生观', title:'“以人为本”学生观（三大维度）',
+    text:'学生是{{发展的人}}：处于发展过程中，具有巨大的{{发展潜能}}\n学生是{{独特的人}}：每个学生有自身独特性，应{{因材施教}}、有的放矢\n学生是{{具有独立意义的人}}：是学习的{{主体}}，应调动其积极性与主动性',
+    hint:'案例分析万能采分点：后进生转化或尊重个体差异必写！' },
+  { id:'c04', group:'综应中学 · 必背理论', cat:'一·师德与五观', source:'专题1·教师观', title:'新课程倡导的教师角色转变',
+    text:'教师是学生学习的{{引导者}}和发展的{{促进者}}\n教师是课程的{{开发者和建设者}}\n教师是教育教学的{{研究者和反思者}}\n对待师生关系要{{尊重、赞赏}}学生；教学中要帮助、引导学生学习',
+    hint:'对比记忆：从传授者转向引导促进者，从执行者转向开发建设者。' },
+  { id:'c05', group:'综应中学 · 必背理论', cat:'一·师德与五观', source:'专题1·教师观', title:'教师劳动创造性的三大体现',
+    text:'做到{{因材施教}}、{{长善救失}}（发扬优点、弥补不足）\n{{创新教法}}、优化教学（教学有法，教无定法）\n具备良好的{{教育机智}}（面对课堂突发意外，随机应变转化为学习内容）',
+    hint:'经典案例：窗外跳来小猫，老师顺势转化为观察写作课 → 教育机智。' },
+  { id:'c06', group:'综应中学 · 必背理论', cat:'一·师德与五观', source:'专题1·教学观', title:'现代教学观的三大核心理念',
+    text:'{{全面发展}}的教学观：重结论更重{{过程}}，关注学科更关注人的情绪生活与情感\n{{交往与互动}}的教学观：教学是师生交往、积极互动、共同发展的过程\n{{开放与生成}}的教学观：注重教学的{{预设与生成}}',
+    hint:'口诀：全（全面）交（交往）开（开放）。' },
+  { id:'c07', group:'综应中学 · 必背理论', cat:'一·师德与五观', source:'专题1·学习观', title:'探究学习利弊与合作学习分组原则',
+    text:'探究学习优点：强调学生主体地位，培养创新能力、问题解决与团队协作能力\n探究学习缺点：{{耗费时间}}、效率较低，缺乏知识的{{系统性学习}}\n合作学习分组原则：{{组内异质}}，{{组间同质}}',
+    hint:'小组合作案例常考“组内异质，组间同质”。' },
+  { id:'c08', group:'综应中学 · 必背理论', cat:'一·师德与五观', source:'专题1·师德规范', title:'《中小学教师职业道德规范》六条',
+    text:'三爱：{{爱国守法}}（基本要求）、{{爱岗敬业}}（本质要求）、{{关爱学生}}（师德灵魂）\n两人：{{教书育人}}（教师天职）、{{为人师表}}（内在要求）\n一终身：{{终身学习}}（专业发展不竭动力）',
+    hint:'遇到体罚、讽刺、只看分数或收礼，直接对应这六条。' },
+
+  { id:'c09', group:'综应中学 · 必背理论', cat:'二·中学心理发展', source:'专题2·心理特点', title:'中学生心理发展的两大典型特点',
+    text:'{{过渡性}}：身心发展处于半幼稚、半成熟状态，认知水平不高\n{{闭锁性}}：不轻易表露内心世界，会掩饰情绪保护隐私，同时又{{希望被接纳}}的矛盾心理',
+    hint:'案例线索：写日记上锁、不愿和父母沟通但渴望倾诉 → 闭锁性。' },
+  { id:'c10', group:'综应中学 · 必背理论', cat:'二·中学心理发展', source:'专题2·记忆规律', title:'机械识记与意义识记（高频辨析）',
+    text:'机械识记：依据材料{{外在联系}}多次重复（死记硬背），效果差、遗忘快\n意义识记：在理解基础上依据材料{{内在联系}}并结合已有经验识记\n辩证观点：{{彻底抛弃机械识记}}是错误的——无内在联系或暂未理解的材料可先机械识记',
+    hint:'辨析陷阱：“应彻底杜绝机械记忆” → 错！' },
+  { id:'c11', group:'综应中学 · 必背理论', cat:'二·中学心理发展', source:'专题2·情绪逆反', title:'中学生情绪两极性与“心理断乳期”',
+    text:'情绪{{两极性}}：反应强度大、易冲动、走极端（喜时花草皆笑，悲时草木流泪）\n{{心理断乳期}}：自我意识与独立性增强，想摆脱父母教师束缚\n严加管教易引发{{反抗情绪与逆反心理}}\n教育对策：尊重理解、讲究方法、{{换位思考}}，不激化矛盾',
+    hint:'中学高频案例：学生嫌父母管太多、故意唱反调。' },
+  { id:'c12', group:'综应中学 · 必背理论', cat:'二·中学心理发展', source:'专题2·性意识萌芽', title:'中学生性意识萌芽与异性交往引导（四步）',
+    text:'态度原则：{{落落大方}}、端庄稳重、尊重彼此；行为把握分寸避免早恋\n引导一：{{耐心教育}}，正确认识青春期生理心理变化\n引导二：{{传授技巧}}，自然大方友好相处，不给他人造成困扰\n引导三：{{组织活动}}，开展丰富课外活动促进良好同伴关系\n引导四：{{家校合作}}，协同育人，避免一刀切',
+    hint:'遇到中学“早恋”或异性骚扰案例，直接套这四步！' },
+  { id:'c13', group:'综应中学 · 必背理论', cat:'二·中学心理发展', source:'专题2·心理健康', title:'预防与减轻考试焦虑的四个主体',
+    text:'学校：营造和谐愉悦氛围，避免片面追求升学率\n家长：给予关爱与支持，不施加过高心理压力\n教师：加强考前辅导，采用{{肌肉放松}}、{{系统脱敏}}方法指导学生\n学生：客观分析实力，正确对待评价，{{悦纳自己}}',
+    hint:'“肌肉放松”“系统脱敏”写进措施非常专业加分。' },
+
+  { id:'c14', group:'综应中学 · 必背理论', cat:'三·教学设计与原则', source:'专题3·教学程序', title:'备课的地位与“三备”内容',
+    text:'地位：备课是上好课的{{前提和基础}}，有利于教师充分发挥{{主导作用}}\n一备：{{钻研教材}}（课程标准、教材、教学参考书）\n二备：{{了解学生}}（知识基础、认知特点与兴趣需求）\n三备：{{设计教法}}（合理安排教学过程与方法手段）',
+    hint:'辨析延伸：磨课重“预设”与集体智慧，裸课重“生成”与真实。' },
+  { id:'c15', group:'综应中学 · 必背理论', cat:'三·教学设计与原则', source:'专题3·教学程序', title:'上好一堂课的八条具体要求',
+    text:'目标与内容：{{目的明确}}、{{内容正确}}\n方法与结构：{{方法得当}}、{{结构合理}}\n表达与氛围：{{语言艺术}}、{{气氛热烈}}\n板书与教态：{{板书有序}}、{{态度从容}}',
+    hint:'口诀：目内方结语气板态。' },
+  { id:'c16', group:'综应中学 · 必背理论', cat:'三·教学设计与原则', source:'专题3·教学规律', title:'教学过程的双边性规律',
+    text:'核心：{{教师主导作用}}与{{学生主体作用}}相统一\n教师在教学中处于{{组织者}}地位，应充分发挥主导作用\n学生在教学中处于{{学习主体}}地位，应充分发挥主观能动性\n反对满堂灌（无视主体），也反对放任自流（放弃主导）',
+    hint:'教学类案例最常考的基本规律！' },
+  { id:'c17', group:'综应中学 · 必背理论', cat:'三·教学设计与原则', source:'专题3·教学原则', title:'中小学常用八大教学原则（口诀：想理直发，需巩固材力）',
+    text:'1. {{科学性（思想性）与教育性相统一}}原则\n2. {{理论联系实际}}原则（运用理论解决实际问题）\n3. {{直观性}}原则（实物、教具、多媒体演示）\n4. {{启发性}}原则（提问引导、独立思考）\n5. {{循序渐进}}原则 & 6. {{巩固性}}原则\n7. {{量力性}}（可接受性）原则 & 8. {{因材施教}}原则',
+    hint:'一级案例必背！看材料关键词直接精准匹配对应原则。' },
+  { id:'c18', group:'综应中学 · 必背理论', cat:'三·教学设计与原则', source:'专题3·教学方法', title:'讲授法优缺点与启发式 vs 注入式',
+    text:'讲授法优点：发挥教师主导作用，短时间内获得大量{{系统科学知识}}\n讲授法缺点：不易发挥学生主动性，不利于因材施教，易造成{{“填鸭式”“满堂灌”}}\n两种对立教学指导思想：{{注入式}}与{{启发式}}\n辨析要点：讲授法本身既可以是注入式，运用得当也可以是{{启发式}}',
+    hint:'辨析陷阱：“讲授法就是注入式” → 错误！' },
+  { id:'c19', group:'综应中学 · 必背理论', cat:'三·教学设计与原则', source:'专题3·组织形式', title:'班级授课制 vs 走班制 vs 个别教学制',
+    text:'{{班级授课制}}：现代基本形式，大面积培养人才、效率高，但不利于{{因材施教}}\n{{走班制}}：彰显主体地位、分层因材施教，但易{{班级感淡化}}、集体意识不强\n{{个别教学制}}：最早出现，利于因材施教，但{{教学效率不高}}\n结论：各有利弊，应根据学段与实际{{有机结合}}',
+    hint:'大纲样题辨析：“走班制教学优于固定班级教学” → 错误！' },
+  { id:'c20', group:'综应中学 · 必背理论', cat:'三·教学设计与原则', source:'专题3·课堂管理', title:'课堂管理的五条核心举措',
+    text:'创设积极、热烈、轻松的{{课堂气氛}}\n建立有效课堂规则：{{发扬民主}}共同制定、内容少而精、{{正面引导}}为主\n合理组织课堂教学：引导学生参与、合理布置任务、处理活动过渡\n做好{{课堂监控}}，及时处理违纪行为\n培养学生的{{自律品质}}，加强纪律的目的性教育',
+    hint:'遇到课堂秩序混乱、学生不爱发言的案例直接调用。' },
+
+  { id:'c21', group:'综应中学 · 必背理论', cat:'五·教师自主发展', source:'专题5·道德素养', title:'教师如何热爱学生（口诀：两全两解两爱情）',
+    text:'两爱：爱与{{严格要求}}相结合；爱与{{尊重、信任}}相结合\n两全：{{全面关怀}}学生（学习/生活/身心）；{{关爱全体}}学生（一视同仁）\n两解：{{理解和宽容}}学生；{{解放学生}}（给时间与空间）\n一情：保持{{积极稳定的情绪}}，不把消极情绪带入课堂',
+    hint:'一级案例必读！按材料任选 3–4 条展开即可拿满。' },
+  { id:'c22', group:'综应中学 · 必背理论', cat:'五·教师自主发展', source:'专题5·知识结构', title:'教师的专业知识结构（四维度）',
+    text:'{{本体性知识}}：精深的学科专业知识\n{{条件性知识}}：必备的{{教育学和心理学}}知识\n广博的{{科学文化知识}}（跨学科通识素养）\n{{实践知识}}：课堂教学经验与应对技巧',
+    hint:'老师既钻研学科又读教育心理学书籍 → 本体性 + 条件性知识。' },
+  { id:'c23', group:'综应中学 · 必背理论', cat:'五·教师自主发展', source:'专题5·专业发展', title:'教师专业发展的五大途径',
+    text:'{{观摩和分析}}优秀教师教学活动（观摩学习）\n开展{{微格教学}}（短时间小型课堂录视频分析）\n进行{{专门训练}}（参与校本教研、名师/专家指导）\n{{反思教学经验}}（写教学反思笔记、同伴互助磨课）\n开展{{行动研究}}（立足实际教育问题合作研究解决）',
+    hint:'常考设问：“结合材料分析某老师是如何专业成长的？”' },
+  { id:'c24', group:'综应中学 · 必背理论', cat:'五·教师自主发展', source:'专题5·期望效应', title:'教师期望效应（罗森塔尔效应）',
+    text:'概念：教师的期望或明或暗传送给学生，使学生朝教师期望的方向塑造行为\n影响因素一：教师自身的态度与行为表达\n影响因素二：学生的{{人格特征}}、{{原有认知水平}}、{{归因风格}}和自我意识等心理因素',
+    hint:'结合“韦纳归因理论”：引导归因于努力（内部可控），提升自我效能感。' },
+
+  { id:'c25', group:'综应中学 · 必背理论', cat:'六七·评价与沟通', source:'专题6·评价功能', title:'教育评价的三大功能（口诀：真犯贱）',
+    text:'{{诊断-改进}}功能：诊断教育活动中的问题症结，提出改进补救建议\n{{反馈-调节}}功能：反馈大量教育信息，及时调整教育教学活动\n{{鉴定-选拔}}功能：鉴定学生学习水平与教师教学水平是否达标',
+    hint:'一级辨析题必背！' },
+  { id:'c26', group:'综应中学 · 必背理论', cat:'六七·评价与沟通', source:'专题6·评价观', title:'新课改倡导的发展性评价观（五条）',
+    text:'功能转变：重视发展，淡化{{甄别与选拔}}\n指标多元化：重综合评价，关注个体差异\n方法多样化：强调质性评价，{{定性与定量}}相结合\n主体多元化：强调参与互动，{{自评与他评}}相结合\n重心转移：注重过程，{{终结性评价与形成性评价}}相结合',
+    hint:'口诀：过程 + 发展 + 三多（指标多、方法多、主体多）。' },
+  { id:'c27', group:'综应中学 · 必背理论', cat:'六七·评价与沟通', source:'专题7·师生关系', title:'新型师生关系特征与建立途径',
+    text:'四大特征：{{尊师爱生}}、{{民主平等}}、教学相长、心理相容\n建立途径（了解与理念）：了解研究学生、树立正确学生观\n建立途径（自身修养）：提高自身素质与法制意识、加强师德建设\n建立途径（日常互动）：{{热爱尊重学生}}、发扬教育民主、主动沟通、正确处理师生矛盾',
+    hint:'口诀：一了一树两提高，发热症痛要加强。' },
+  { id:'c28', group:'综应中学 · 必背理论', cat:'六七·评价与沟通', source:'专题7·家校沟通', title:'家校沟通谈话要点（万能四步模板）',
+    text:'第一步：{{安抚共情}}，肯定家长付出、缓解焦虑情绪\n第二步：{{客观阐明}}问题现状与原因，引起重视（忌指责埋怨）\n第三步：{{科学指导}}，共商具体措施，形成合力、保持{{教育影响一致性}}\n第四步：建立{{长期沟通机制}}（家访/家长会/定期反馈）',
+    hint:'家校矛盾或谈话要点类真题直接秒套这四步！' }
+];
+
+/* =========================================================
+   4. 50 PURE ZHICE OBJECTIVE QUESTIONS (2018 REAL EXAM + WARMUP)
+   ========================================================= */
+const TABLE_2018_TEACHER = `
+  <div style="font-size:13px;color:var(--text-2);margin-bottom:4px;">【2018联考真题资料】某中学教师年龄和学历情况（单位：人）：</div>
+  <table class="q-table">
+    <thead>
+      <tr><th rowspan="2">年龄段</th><th colspan="3">2015 年</th><th colspan="3">2010 年</th></tr>
+      <tr><th>专科</th><th>本科</th><th>研究生</th><th>专科</th><th>本科</th><th>研究生</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>30岁以下</td><td>0</td><td>42</td><td>13</td><td>2</td><td>40</td><td>8</td></tr>
+      <tr><td>31~40岁</td><td>4</td><td>126</td><td>7</td><td>5</td><td>108</td><td>2</td></tr>
+      <tr><td>41~50岁</td><td>8</td><td>105</td><td>1</td><td>16</td><td>95</td><td>0</td></tr>
+      <tr><td>51~60岁</td><td>30</td><td>84</td><td>0</td><td>37</td><td>57</td><td>0</td></tr>
+      <tr style="font-weight:700;background:#fafbfc;"><td>合计</td><td>42</td><td>357</td><td>21</td><td>60</td><td>300</td><td>10</td></tr>
+    </tbody>
+  </table>`;
+
+const LIB_TABLE_HTML = `
+  <div style="font-size:13px;color:var(--text-2);margin-bottom:4px;">【模拟资料一】某市四个区公共图书馆数据（万人次）：</div>
+  <table class="q-table"><thead><tr><th>区</th><th>2024年入馆量</th><th>2025年入馆量</th><th>2025年少儿活动参与量</th></tr></thead>
+  <tbody><tr><td>甲</td><td>40</td><td>50</td><td>12</td></tr><tr><td>乙</td><td>60</td><td>66</td><td>11</td></tr><tr><td>丙</td><td>25</td><td>30</td><td>9</td></tr><tr><td>丁</td><td>75</td><td>74</td><td>8</td></tr></tbody></table>`;
+
+const VISIT_TABLE_HTML = `
+  <div style="font-size:13px;color:var(--text-2);margin-bottom:4px;">【模拟资料二】某服务点到访量（括号内为其中预约到访量）：</div>
+  <table class="q-table"><thead><tr><th>项目</th><th>2024年</th><th>2025年</th></tr></thead>
+  <tbody><tr><td>成人服务</td><td>120（48）</td><td>150（75）</td></tr><tr><td>青少年服务</td><td>80（32）</td><td>90（45）</td></tr></tbody></table>`;
+
+const QUESTIONS = [
+  /* === 2018年上半年全国事业单位联考《职测D》真题精选 (29题，全六大板块) === */
+  // 资料分析 (5题)
+  { id:'R18-81', paper:'real2018', source:'2018联考真题', module:'资料分析', material:TABLE_2018_TEACHER, stem:'2015 年该校教师总数比 2010 年增加多少人？', opts:['40','48','50','56'], ans:2, explain:'2015年总数 = 42+357+21 = 420人；2010年总数 = 60+300+10 = 370人；420 − 370 = 50人，选 C。' },
+  { id:'R18-82', paper:'real2018', source:'2018联考真题', module:'资料分析', material:TABLE_2018_TEACHER, stem:'2010～2015 年间，该校教师数量增加最多的年龄段是：', opts:['30 岁以下','31～40 岁','41～50 岁','51～60 岁'], ans:1, explain:'30岁以下：55−50=+5；31~40岁：137−115=+22；41~50岁：114−111=+3；51~60岁：114−94=+20。31~40岁增加最多，选 B。' },
+  { id:'R18-83', paper:'real2018', source:'2018联考真题', module:'资料分析', material:TABLE_2018_TEACHER, stem:'2010～2015 年，按该校不同学历教师增速从高到低排列，以下正确的是：', opts:['研究生—本科—专科','本科—研究生—专科','研究生—专科—本科','本科—专科—研究生'], ans:0, explain:'研究生：(21−10)÷10 = +110%；本科：(357−300)÷300 = +19%；专科：(42−60)÷60 = −30%。选 A。' },
+  { id:'R18-84', paper:'real2018', source:'2018联考真题', module:'资料分析', material:TABLE_2018_TEACHER, stem:'2010～2015 年间，该校 31～50 岁本科学历教师数量约增长了：', opts:['10%','14%','17%','21%'], ans:1, explain:'2015年31~50岁本科 = 126+105 = 231；2010年 = 108+95 = 203；增长率 = (231−203)÷203 = 28÷203 ≈ 13.8%，最接近 14%，选 B。' },
+  { id:'R18-85', paper:'real2018', source:'2018联考真题', module:'资料分析', material:TABLE_2018_TEACHER, stem:'能够从上述资料中推出的是：', opts:['2015 年该校本科学历教师中，一半以上年龄在 40 岁及以下','2015 年该校 41 岁及以上教师中，学历为专科的占 2 成多','2010 年该校 31～40 岁教师人数是 30 岁以下教师人数的 2 倍多','2010 年该校 51～60 岁教师中，一半以上为专科学历'], ans:2, explain:'C项：2010年31~40岁共115人，30岁以下共50人，115÷50=2.3倍>2倍，正确！A(168<178.5)、B(38/228≈16.7%)、D(37<47)均错。选 C。' },
+
+  // 数量关系 (3题)
+  { id:'R18-76', paper:'real2018', source:'2018联考真题', module:'数量关系', material:'', stem:'某公司市场部有五个业务小组，分别有 6 人、7 人、8 人、11 人、14 人。一次拓展活动设置抽奖，每人最多抽 1 份奖品。为保证每个小组都至少有两人抽到奖品，最少应准备多少份奖品？', opts:['10','23','34','42'], ans:3, explain:'最不利原则：人数最多的 4 个组全部抽完（7+8+11+14=40），最小组仅 1 人抽中，共 41 份；再加 1 份必然满足每组至少 2 人，41+1=42，选 D。' },
+  { id:'R18-77', paper:'real2018', source:'2018联考真题', module:'数量关系', material:'', stem:'有一项工程，甲、乙、丙合作一天完成了工程的 5/6，已知甲、乙、丙单独完成这项工程所用时间均为整数天数，且甲>乙>丙，问甲、乙合作完成整个工程需要几天？', opts:['3','4','5','6'], ans:0, explain:'1/甲 + 1/乙 + 1/丙 = 5/6，且 1/丙最大。丙单独只能为 2 天（1/2），则 1/甲 + 1/乙 = 5/6 − 1/2 = 1/3（如乙=4、甲=12），故甲乙合作需 1÷(1/3) = 3 天，选 A。' },
+  { id:'R18-80', paper:'real2018', source:'2018联考真题', module:'数量关系', material:'', stem:'某单位 47 名职工报名做义工，女职工比男多 19 人。党员人数是团员的 2 倍，既非党员又非团员的男性有 2 人，女性团员和男性党员一样多，且不存在既是党员又是团员的情况。问既非党员又非团员的女性有几人？', opts:['2','3','5','9'], ans:3, explain:'男=(47−19)÷2=14人，女=33人。因男党=女团，故团员总数=男团+女团=男团+男党=14−2=12人；党员总数=2×12=24人；女性中党+团=女党+女团=女党+男党=党员总数=24人，故非党非团女性=33−24=9人，选 D。' },
+
+  // 判断推理 (6题)
+  { id:'R18-58', paper:'real2018', source:'2018联考真题', module:'判断推理', material:'', stem:'界限侵犯指在咨询中咨询师为了自己的性、情绪或经济方面的获益做出不符合专业标准的行为，是一种为了满足自己需要所做出的故意、有计划的行为。下列符合界限侵犯的是：', opts:['咨询师介绍改善亲子关系的方法，来访者认为不适合自己','咨询师在咨询中详细询问职业为投资顾问的来访者对经济状况的看法，并针对自己持有的股票询问建议','咨询师听来访者讲述努力改善同学关系颇受感动，结束时轻轻拥抱鼓励','咨询结束时男咨询师应女来访者要求拥抱，后意识到被女性特质吸引'], ans:1, explain:'B项咨询师为了自身经济获益（询问自己股票建议），故意做出不符合专业标准的行为，完全符合定义，选 B。' },
+  { id:'R18-60', paper:'real2018', source:'2018联考真题', module:'判断推理', material:'', stem:'非条件反射是种系发展中遗传下来、不学而能的；条件反射是在非条件反射基础上通过学习建立起来的。下列与条件反射有关的是：', opts:['学生听到铃声就去上课','针刺到手，手会缩回','酸的食物送到嘴里，口腔会分泌唾液','新生儿会自动吮吸放在嘴里的奶头'], ans:0, explain:'听到上课铃声去上课是通过后天学习建立的条件反射，B/C/D均为天生本能的非条件反射，选 A。' },
+  { id:'R18-61', paper:'real2018', source:'2018联考真题', module:'判断推理', material:'', stem:'【类比推理】细胞膜：细胞', opts:['皮肤：肌体','盔甲：身体','植被：土地','土壤：地球'], ans:0, explain:'细胞膜是细胞最外层的保护组织（生物体自身组成部分）；皮肤是肌体最外层的保护组织，选 A。' },
+  { id:'R18-66', paper:'real2018', source:'2018联考真题', module:'判断推理', material:'', stem:'【类比推理】桑叶：蚕：蚕丝', opts:['花粉：蜜蜂：蜂蜜','青草：绵羊：毛线','粮食：鸡：茶叶蛋','土地：树木：木材'], ans:0, explain:'蚕吃桑叶产出蚕丝（天然直接产物）；蜜蜂采花粉产出蜂蜜，选 A（B毛线、C茶叶蛋需人工再加工）。' },
+  { id:'R18-71', paper:'real2018', source:'2018联考真题', module:'判断推理', material:'', stem:'甲说：高学历能让人找到好工作赚大钱。乙说：谁说的？比尔·盖茨没拿到大学毕业证就出来工作，结果成了世界首富。乙的反驳实际上质疑下列哪项断定？', opts:['如果没有高学历，那么不会找到好工作赚大钱','并非只有高学历才能找到好工作赚大钱','如果谁有高学历，那么他就能找到好工作赚大钱','不管有没有高学历，都可以找到好工作赚大钱'], ans:0, explain:'乙举的例子是“¬高学历 且 好工作”，这正是“¬高学历 → ¬好工作”（即A项）的矛盾命题，选 A。' },
+  { id:'R18-73', paper:'real2018', source:'2018联考真题', module:'判断推理', material:'', stem:'有研究表明：饮用水不能反复烧开，否则容易致癌。以下哪项如果为真，最能削弱上述研究结论？', opts:['将饮用水烧开的目的是降低水的硬度','水本身在加热情况下分子结构不会变化，可以反复加热','饮用水中硝酸盐能致癌，烧水会浓缩硝酸盐','虽然饮用水反复烧开可能增加亚硝酸盐浓度，但不会达到致癌量'], ans:3, explain:'D项直接切断“反复烧开→致癌”的因果联系（剂量达不到致癌标准），削弱力度最强，选 D。' },
+
+  // 言语理解 (6题)
+  { id:'R18-26', paper:'real2018', source:'2018联考真题', module:'言语理解', material:'', stem:'在法国，哲学课的地位与法语、数学和物理这样的主课______。法国学生上哲学课的目的是学会从周围______的现象中发现问题。', opts:['息息相关 屡见不鲜','不相上下 司空见惯','平起平坐 形形色色','相差无几 人云亦云'], ans:1, explain:'第一空修饰地位相当，“不相上下”最恰当；第二空指从平常习以为常的现象中发现问题，“司空见惯”精准，选 B。' },
+  { id:'R18-28', paper:'real2018', source:'2018联考真题', module:'言语理解', material:'', stem:'过去的中小学音乐教育更看重技能掌握，不太重视音乐文化______的培养。但艺术修养直接影响生活态度，因此学校教育中艺术修养课______。', opts:['素养 恰逢其时','知识 迫在眉睫','内涵 不可或缺','理论 势在必行'], ans:2, explain:'“文化内涵”固定搭配；第二空强调重要性、不能缺少，“不可或缺”恰当，选 C。' },
+  { id:'R18-31', paper:'real2018', source:'2018联考真题', module:'言语理解', material:'', stem:'在娱乐方式多元化的今天，“______”是不少人特别是中青年群体对待戏曲的态度，却也绕不开另一个原因：戏曲本是广大群众______的大众艺术形式，但一些戏曲讲述了与观众距离较远的生活。', opts:['爱屋及乌 津津乐道','不屑一顾 耳熟能详','敬而远之 喜闻乐见','心猿意马 信手拈来'], ans:2, explain:'后文“难以静下心欣赏、距离较远”呼应“敬而远之”；搭配大众艺术形式用“喜闻乐见”，选 C。' },
+  { id:'R18-41', paper:'real2018', source:'2018联考真题', module:'言语理解', material:'', stem:'减负不能就事论事……减负既是教育自身问题，也是整个社会问题，根源在于社会评价。避免“减负”形同虚设，需要改变过于功利化的教育评价和人才评价体系，调整评价的方式与内容。这段文字意在强调：', opts:['教育部门应着重构筑合理的人才培养体系','“减负”问题的解决需全社会的共同努力','学业竞争是“减负”无法解决的原因','从评价角度进行改革才能真正“减负”'], ans:3, explain:'尾句明确给出对策：“需要改变……教育评价和人才评价体系”，同义替换即 D 项。' },
+  { id:'R18-43', paper:'real2018', source:'2018联考真题', module:'言语理解', material:'', stem:'面向中小学与高校教师的正高级职称评定不能一刀切，因为两者从事的研究属性不同。中小学侧重应用性“课堂研究”，大学侧重纯粹理论“学术研究”。这样就内在地规定了同样是正高级职称之间的不同评审标准。这段文字意在强调：', opts:['中小学教师评职称应谨慎避免完全套用既有标准','学术研究不应成为中小学教师职称评定的拦路虎','教育理论研究应同时兼顾“课堂研究”和“学术研究”','中小学教师和高校教师之间最大的差别在于研究属性'], ans:0, explain:'总-分-总结构，首尾呼应“不能一刀切”“不同评审标准”，即避免完全套用既有高校标准，选 A。' },
+  { id:'R18-47', paper:'real2018', source:'2018联考真题', module:'言语理解', material:'', stem:'排序：①信息泄露导致垃圾信息、精准诈骗威胁安全 ②伴随着电子商务普及，消费者成为主要受害群体 ③同时还破坏市场秩序甚至危害国家安全 ④具体而言，个人信息具有社会、管理、商业价值 ⑤然而在信息商业化过程中信息失控已成事实 ⑥个人信息被誉为“21世纪最有价值的资源”', opts:['②⑥③④⑤①','④②⑥①③⑤','①⑤②⑥③④','⑥④⑤②①③'], ans:3, explain:'⑥引出话题“最有价值”，④具体解释价值，⑤转折“然而失控”，②引出消费者受害，①③递进说危害。顺序 ⑥④⑤②①③，选 D。' },
+
+  // 策略选择 (5题)
+  { id:'R18-86', paper:'real2018', source:'2018联考真题', module:'策略选择', material:'', stem:'科学老师让学生捉昆虫观察，有学生在花圃不小心弄折花枝，值周生扣分并通报批评。学生觉得委屈找班主任说不是故意的。班主任如何处理最恰当？', opts:['表示信任并理解学生，让他们主动向值周生说明实际情况','与科学老师沟通，建议留此类作业要求在校外完成','支持并赞成学生们的行为，保护探索精神','找到值周生亲自去解释弄折花枝的原因'], ans:0, explain:'既共情信任学生，又引导学生自己主动沟通说明情况、培养解决问题的能力，选 A。' },
+  { id:'R18-87', paper:'real2018', source:'2018联考真题', module:'策略选择', material:'', stem:'一位家长在微信群抱怨英语老师留作业太多，多位家长附和，但英语老师不在该群。班主任看到后如何处理最合适？', opts:['把聊天截屏发给英语老师由其自己处理','忽略这件事让不良影响自然消退','在群里回复建议家长直接找英语老师，不要发牢骚','与有意见的家长私信联系了解情况，再跟英语老师进行沟通'], ans:3, explain:'私信沟通避免群内矛盾升级，核实情况后再与科任老师友好协商，最专业妥当，选 D。' },
+  { id:'R18-89', paper:'real2018', source:'2018联考真题', module:'策略选择', material:'', stem:'开学初赵老师新接班，学生对原班主任感情深不愿接受她，几个调皮男生屡次捣乱，家长也投诉。赵老师最合适的做法是：', opts:['设计一次班级活动，通过师生互动环节拉近心灵距离','向领导诉说困难请求调换班级','和班队干部谈话先取得信任','约谈捣乱同学先树立威信'], ans:0, explain:'核心症结是新师生缺乏情感联结，通过互动活动建立信任与归属感治本，选 A。' },
+  { id:'R18-94', paper:'real2018', source:'2018联考真题', module:'策略选择', material:'', stem:'五年级女生家长反映体育老师常让男女生结对训练有较多肢体接触，希望不再采用男女生结对方式。作为班主任如何协调？', opts:['安慰家长不必太担心，应尊重体育老师教学方式','告知家长会与体育老师沟通，并做出相应调整','告诉家长将在班级开展自我安全意识班会','建议家长引导孩子正面看待男女生合作'], ans:1, explain:'尊重青春期萌芽心理与家长合理关切，及时与体育老师沟通调整活动方式，选 B。' },
+  { id:'R18-95', paper:'real2018', source:'2018联考真题', module:'策略选择', material:'', stem:'初一男生小孙课间总捉弄小丽，放学还悄悄跟着她。小丽妈妈找班主任张老师要求解决，张老师怎么说最恰当？', opts:['“每个人都有缺点和优点，小孙并不像您想象的那么坏。”','“您不用担心，孩子成长中都会有烦恼，请用平和心态面对。”','“小孙行为确实有问题，建议您直接联系一下他的家长吧。”','“我能理解您的感受，也会批评教育小孙，以后有什么情况让小丽及时跟我反映。”'], ans:3, explain:'先共情安抚家长、明确表明处理态度、并建立后续反馈机制，选 D。' },
+
+  // 常识判断 (4题)
+  { id:'R18-01', paper:'real2018', source:'2018联考真题', module:'常识判断', material:'', stem:'小万患有注意缺陷多动障碍，上课时经常不自觉敲击桌子。为了制止他敲桌子，老师采取哪种措施最合适？', opts:['斥责其行为错误勒令停止','悄声走到他身旁，轻抚其肩膀','让同桌监督及时制止','突然提问让他站起来回答'], ans:1, explain:'非语言温和提示既能有效提醒学生回归课堂，又不伤害自尊、不打断全班教学，选 B。' },
+  { id:'R18-03', paper:'real2018', source:'2018联考真题', module:'常识判断', material:'', stem:'班主任得知某学生骑共享单车上下学未及时制止，结果班里越来越多同学效仿，这可以用心理学哪种理论解释？', opts:['榜样效应','羊群效应','破窗效应','马太效应'], ans:2, explain:'破窗效应指不良行为若未及时纠正，会纵容他人仿效甚至变本加厉，选 C。' },
+  { id:'R18-05', paper:'real2018', source:'2018联考真题', module:'常识判断', material:'', stem:'某家长到教室找王老师并点燃了一支香烟，王老师制止了家长在教室吸烟的行为，他依据的法律是：', opts:['《中华人民共和国教师法》','《中华人民共和国义务教育法》','《中华人民共和国教育法》','《中华人民共和国未成年人保护法》'], ans:3, explain:'《未成年人保护法》明确规定任何人不得在中小学校、幼儿园的教室、寝室、活动室等未成年人集中活动场所吸烟，选 D。' },
+  { id:'R18-08', paper:'real2018', source:'2018联考真题', module:'常识判断', material:'', stem:'语文老师教篇幅较长课文时，常要求学生先浏览全文了解大意，再逐段领会细节，这是利用了知觉的：', opts:['相对性','组织性','整体性','选择性'], ans:2, explain:'先把握文章整体大意再理解局部细节，利用了知觉的整体性，选 C。' },
+
+  /* === 模拟热身卷 (21题，源自 STARTER_DIAGNOSTIC.md) === */
+  { id:'M01', paper:'mock1', source:'热身模拟卷', module:'资料分析', material:LIB_TABLE_HTML, stem:'甲区 2025 年入馆量比上年增加多少万人次？', opts:['5','8','10','25'], ans:2, explain:'50 − 40 = 10（万人次），选 C。' },
+  { id:'M02', paper:'mock1', source:'热身模拟卷', module:'资料分析', material:LIB_TABLE_HTML, stem:'丙区 2025 年入馆量同比增长多少？', opts:['5%','16.7%','20%','25%'], ans:2, explain:'(30 − 25) ÷ 25 = 20%，选 C。' },
+  { id:'M03', paper:'mock1', source:'热身模拟卷', module:'资料分析', material:LIB_TABLE_HTML, stem:'四区 2025 年入馆总量同比增长多少？', opts:['8%','9.1%','10%','11%'], ans:2, explain:'(220 − 200) ÷ 200 = 10%，选 C。' },
+  { id:'M04', paper:'mock1', source:'热身模拟卷', module:'资料分析', material:LIB_TABLE_HTML, stem:'2025 年，哪一区少儿活动参与量与该区入馆量的比值最高？', opts:['甲区','乙区','丙区','丁区'], ans:2, explain:'丙：9/30 = 30% 最高，选 C。' },
+  { id:'M05', paper:'mock1', source:'热身模拟卷', module:'资料分析', material:LIB_TABLE_HTML, stem:'甲区入馆量占四区合计的比重，2025 年比 2024 年约提高几个百分点？', opts:['2.7','5.0','9.1','13.6'], ans:0, explain:'50/220 − 40/200 ≈ 2.7 个百分点，选 A。' },
+  { id:'M11', paper:'mock1', source:'热身模拟卷', module:'资料分析', material:VISIT_TABLE_HTML, stem:'2025 年总到访量同比增长多少？', opts:['16.7%','20%','25%','40%'], ans:1, explain:'(240 − 200) ÷ 200 = 20%，选 B。' },
+  { id:'M12', paper:'mock1', source:'热身模拟卷', module:'资料分析', material:VISIT_TABLE_HTML, stem:'2025 年成人服务预约到访量同比增长多少？', opts:['27%','36%','50%','56.25%'], ans:3, explain:'(75 − 48) ÷ 48 = 56.25%，选 D。' },
+  { id:'M13', paper:'mock1', source:'热身模拟卷', module:'资料分析', material:VISIT_TABLE_HTML, stem:'预约到访占总到访的比重较上年提高几个百分点？', opts:['5','10','20','25'], ans:1, explain:'50% − 40% = 10 个百分点，选 B。' },
+  { id:'M06', paper:'mock1', source:'热身模拟卷', module:'数量关系', material:'', stem:'某班男生与女生人数之比为 3∶5，全班有 40 人，女生比男生多几人？', opts:['5','8','10','15'], ans:2, explain:'40÷8×(5−3) = 10 人，选 C。' },
+  { id:'M07', paper:'mock1', source:'热身模拟卷', module:'数量关系', material:'', stem:'甲单独完成工作需 6 小时，乙需 3 小时。两人同时工作多久完成？', opts:['1小时','2小时','3小时','4小时'], ans:1, explain:'设总量 6，6÷(1+2) = 2 小时，选 B。' },
+  { id:'M08', paper:'mock1', source:'热身模拟卷', module:'数量关系', material:'', stem:'相距 24 公里同时相向出发，速度 5 和 7 公里/小时。几小时后相遇？', opts:['1.5','2','2.5','3'], ans:1, explain:'24 ÷ (5+7) = 2 小时，选 B。' },
+  { id:'M09', paper:'mock1', source:'热身模拟卷', module:'数量关系', material:'', stem:'80 元商品先涨价 25%，再降价 20%，最终价格多少？', opts:['75元','80元','84元','100元'], ans:1, explain:'80 × 1.25 × 0.8 = 80 元，选 B。' },
+  { id:'M10', paper:'mock1', source:'热身模拟卷', module:'数量关系', material:'', stem:'先到 12 人平均做对 7 题，后到 8 人平均做对 9 题。全班平均做对几题？', opts:['7.5','7.8','8.0','8.2'], ans:1, explain:'(84+72)÷20 = 7.8 题，选 B。' },
+  { id:'M14', paper:'mock1', source:'热身模拟卷', module:'数量关系', material:'', stem:'甲需 12 天，乙需 6 天。合作 2 天后，剩余占总量多少？', opts:['1/4','1/3','1/2','2/3'], ans:2, explain:'设总量12，2天做6，剩余 1/2，选 C。' },
+  { id:'M15', paper:'mock1', source:'热身模拟卷', module:'数量关系', material:'', stem:'两种材料按 4∶5 采购共 63 件，较少的一种买了多少件？', opts:['21','24','28','35'], ans:2, explain:'63÷9×4 = 28 件，选 C。' },
+  { id:'M16', paper:'mock1', source:'热身模拟卷', module:'言语理解', material:'', stem:'学校将周记反馈从每月改为每周一次，学生更容易记起写作想法，也能在下一次写作前修改。最能概括的是？', opts:['提升反馈频率有助于学生及时利用反馈','一个月反馈一次无法改善任何写作问题','全班都应采用同一周记模板','学生写作表现只取决于教师反馈'], ans:0, explain:'选 A。' },
+  { id:'M17', paper:'mock1', source:'热身模拟卷', module:'言语理解', material:'', stem:'阅读记录旨在帮助学生回顾理解过程，表格只是载体。若只核对栏目是否齐全，就容易流于形式。文段主要提醒？', opts:['阅读课应取消表格','增加记录栏目数量','评价应关注记录所体现的理解过程','统一栏目足以提高阅读水平'], ans:2, explain:'选 C。' },
+  { id:'M18', paper:'mock1', source:'热身模拟卷', module:'判断推理', material:'', stem:'只有完成安全培训的学生才能进入实验室。小林已进入实验室。一定成立的是？', opts:['小林完成了安全培训','所有完成培训的人均已进入','小林担任实验组组长','未进入实验室的人都没培训'], ans:0, explain:'进入→完成培训，肯前必肯后，选 A。' },
+  { id:'M19', paper:'mock1', source:'热身模拟卷', module:'判断推理', material:'', stem:'若甲组提交海报，乙组就提交讲稿。乙组今天没有提交讲稿。必然成立的是？', opts:['甲组提交了海报','甲组没提交海报','乙组改交海报','两组均完成了任务'], ans:1, explain:'否后必否前，选 B。' },
+  { id:'M20', paper:'mock1', source:'热身模拟卷', module:'策略选择', material:'', stem:'课堂互评时一名学生被同伴当众嘲笑而停止展示。教师第一步更合适的是？', opts:['请其他同学继续评价之后再处理','暂停嘲笑、维护同学尊严，再问学生是否愿意继续或改为课后沟通','立刻要求受嘲笑的学生讲明理由','让全班投票决定谁有错'], ans:1, explain:'选 B。' },
+  { id:'M21', paper:'mock1', source:'热身模拟卷', module:'策略选择', material:'', stem:'两组作业出现多处相同表述，同学猜测抄袭。教师第一步更合适的是？', opts:['公开宣布作弊','忽略争议','核对原作及任务要求，分别询问完成过程','让两组当面对质'], ans:2, explain:'选 C。' }
+];
+
+/* =========================================================
+   5. STATE & PERSISTENCE (Migrates user API key from v3!)
+   ========================================================= */
+const STORE_KEY = 'ivy_workspace_v4';
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  // Migrate API key & events/tasks from v3 if user already configured DeepSeek!
+  let prevAi = { provider:'deepseek', apiKey:'', endpoint:'https://api.deepseek.com/chat/completions', model:'deepseek-chat' };
+  let prevEvents = DEFAULT_STUDY_EVENTS, prevTasks = DEFAULT_TASKS;
+  try {
+    const v3 = JSON.parse(localStorage.getItem('ivy_workspace_v3') || 'null');
+    if (v3) {
+      if (v3.aiConfig?.apiKey) prevAi = v3.aiConfig;
+      if (v3.events?.length) prevEvents = v3.events;
+      if (v3.tasks?.length) prevTasks = v3.tasks;
+    }
+  } catch {}
+  return {
+    parity:'odd', showWork:true, selectedDay:3,
+    events: prevEvents, tasks: prevTasks,
+    cards: DEFAULT_CARDS.map(c => ({ ...c, reps:0, lapses:0, stability:0, difficulty:5, due:0 })),
+    reviewedToday: 0, reviewedDate: new Date().toDateString(),
+    drafts: {}, mistakes: {}, aiConfig: prevAi
+  };
+}
+let state = loadState();
+if (state.reviewedDate !== new Date().toDateString()) { state.reviewedToday = 0; state.reviewedDate = new Date().toDateString(); }
+function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); updateBadges(); }
+function toast(msg) {
+  const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(window._t); window._t = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+/* =========================================================
+   6. NAV, MOTTO & BADGES
+   ========================================================= */
+const TAB_TITLES = { planner:'动态规划', memo:'挖空背书', practice:'职测刷题', mistakes:'错题复盘' };
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === 'view-' + tab));
+    document.getElementById('topbar-title').textContent = TAB_TITLES[tab];
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (draftMode) setDraftMode(false);
+    if (tab === 'memo') renderMemo();
+    if (tab === 'practice') { renderPractice(); resizeCanvas(); }
+    if (tab === 'mistakes') renderMistakes();
+  });
+});
+const MOTTOS = ['星光不负赶路人，2027 一战上岸！', '稳住节奏，保护腰背，细水长流就是最快！', '你已经有硕士+一级教师王炸，稳赢笔试即可！'];
+document.getElementById('brand-logo').addEventListener('click', () => toast('✦ ' + MOTTOS[Math.floor(Math.random()*MOTTOS.length)]));
+
+function updateCountdown() {
+  const days = Math.max(0, Math.ceil((new Date('2027-03-29T08:30:00+08:00') - new Date()) / 86400000));
+  document.getElementById('countdown-chip').textContent = `距2027春季笔试约 ${days} 天`;
+}
+function updateBadges() {
+  const now = Date.now();
+  const due = state.cards.filter(c => !c.due || c.due <= now).length;
+  const bd = document.getElementById('badge-due'); bd.textContent = due; bd.classList.toggle('hidden', due === 0);
+  const mc = Object.keys(state.mistakes).length;
+  const bm = document.getElementById('badge-mistakes'); bm.textContent = mc; bm.classList.toggle('hidden', mc === 0);
+  document.getElementById('ai-status-lbl').textContent = state.aiConfig.apiKey
+    ? `已接入 ${state.aiConfig.provider==='deepseek'?'DeepSeek':state.aiConfig.provider==='gemini'?'Gemini':'自定义'} (${state.aiConfig.model})`
+    : '未配置 API Key（点右侧「配置API」）';
+}
+
+/* =========================================================
+   7. PLANNER
+   ========================================================= */
+function timeToMin(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
+function getAllEvents() {
+  const work = state.showWork ? WORK_SCHEDULE.filter(e => !e.parity || e.parity === state.parity) : WORK_SCHEDULE.filter(e => e.cat === 'rest');
+  return [...work, ...state.events];
+}
+function renderCalendar() {
+  const header = document.getElementById('cal-header'), body = document.getElementById('cal-body');
+  header.innerHTML = '<div></div>' + WEEK_DAYS.map(d => `<div class="cal-day-head ${d.today?'today':''}"><div class="dow">${d.dow}</div><div class="dom">${d.date.split('/')[1]}</div></div>`).join('');
+  const startBase = 6 * 60, topOffset = 10;
+  let timesHtml = '<div class="cal-times">';
+  for (let h = 6; h <= 22; h++) timesHtml += `<div class="cal-time-label" style="top:${topOffset + (h-6)*48}px">${String(h).padStart(2,'0')}:00</div>`;
+  timesHtml += '</div>';
+  const all = getAllEvents(); let colsHtml = '';
+  for (let d = 0; d < 7; d++) {
+    const evHtml = all.filter(e => e.day === d).map(e => {
+      const dur = timeToMin(e.end) - timeToMin(e.start);
+      const top = topOffset + Math.max(0, (timeToMin(e.start) - startBase)/60 * 48);
+      const height = Math.max(22, dur/60 * 48 - 2);
+      const isUser = !e.id.startsWith('w-') && !e.id.startsWith('r-');
+      const compact = dur <= 40;
+      return `<div class="cal-event ev-${e.cat} ${compact?'compact':''} ${e.done?'done':''}" style="top:${top}px;height:${height}px;" data-evid="${e.id}" data-user="${isUser}" title="${e.start}–${e.end} ${e.title}${e.note?'\n'+e.note:''}">
+        <div class="ev-time">${compact?e.start:e.start+'–'+e.end}${e.done?' ✓':''}</div><div class="ev-title">${e.title}</div></div>`;
+    }).join('');
+    colsHtml += `<div class="cal-col">${evHtml}</div>`;
+  }
+  body.innerHTML = timesHtml + colsHtml;
+  body.querySelectorAll('.cal-event[data-user="true"]').forEach(el => el.addEventListener('click', () => toggleStudyEvent(el.dataset.evid)));
+  renderMobileAgenda();
+}
+function renderMobileAgenda() {
+  const tabs = document.getElementById('mobile-day-tabs');
+  tabs.innerHTML = WEEK_DAYS.map(d => `<button class="day-tab ${state.selectedDay===d.key?'active':''}" data-day="${d.key}"><div class="d1">${d.dow}</div><div class="d2">${d.date.split('/')[1]}</div></button>`).join('');
+  tabs.querySelectorAll('.day-tab').forEach(b => b.addEventListener('click', () => { state.selectedDay = Number(b.dataset.day); renderMobileAgenda(); }));
+  const list = document.getElementById('mobile-agenda-list');
+  const dayEvs = getAllEvents().filter(e => e.day === state.selectedDay).sort((a,b) => timeToMin(a.start)-timeToMin(b.start));
+  list.innerHTML = dayEvs.length ? dayEvs.map(e => {
+    const isUser = !e.id.startsWith('w-') && !e.id.startsWith('r-');
+    return `<div class="agenda-item ev-${e.cat} ${e.done?'done':''}" data-evid="${e.id}" data-user="${isUser}">
+      <div class="agenda-time">${e.start}<br>${e.end}</div>
+      <div class="agenda-main"><div class="agenda-title">${e.done?'✓ ':''}${e.title}</div>${e.note?`<div class="agenda-note">${e.note}</div>`:''}</div></div>`;
+  }).join('') : '<div class="card" style="text-align:center;color:var(--text-2);">今日无固定安排，安心休息</div>';
+  list.querySelectorAll('.agenda-item[data-user="true"]').forEach(el => el.addEventListener('click', () => toggleStudyEvent(el.dataset.evid)));
+}
+function toggleStudyEvent(id) {
+  const ev = state.events.find(e => e.id === id); if (!ev) return;
+  ev.done = !ev.done; saveState(); renderCalendar(); toast(ev.done ? `已完成：${ev.title}` : `已恢复待做：${ev.title}`);
+}
+function renderTasks() {
+  const list = document.getElementById('task-pool-list');
+  document.getElementById('task-progress-tag').textContent = `${state.tasks.filter(t=>t.done).length}/${state.tasks.length}`;
+  list.innerHTML = state.tasks.map(t => `<div class="task-item ${t.done?'done':''}" data-tid="${t.id}">
+    <div class="task-check">${t.done?'✓':''}</div>
+    <div style="flex:1;min-width:0;"><div class="task-text" style="font-size:13.5px;font-weight:500;">${t.text}</div><div class="task-meta"><span class="tag">${t.module}</span><span class="tag">约 ${t.mins}m</span></div></div></div>`).join('');
+  list.querySelectorAll('.task-item').forEach(el => el.addEventListener('click', () => { const t = state.tasks.find(x => x.id === el.dataset.tid); if (t) { t.done = !t.done; saveState(); renderTasks(); } }));
+}
+function renderRoadmap() {
+  document.getElementById('roadmap-list').innerHTML = ROADMAP_PHASES.map(p => `<div class="phase-card ${p.current?'current':''}">
+    <div><div class="phase-date">${p.date}</div><span class="phase-badge ${p.badgeClass}">${p.status}</span></div>
+    <div><div style="font-size:15.5px;font-weight:600;margin-bottom:4px;">${p.title}</div><div style="font-size:13.5px;color:var(--text-2);line-height:1.65;">${p.desc}</div></div></div>`).join('');
+}
+document.querySelectorAll('#planner-mode .seg-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#planner-mode .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+  const isWeek = b.dataset.pmode === 'week';
+  document.getElementById('planner-week-wrap').style.display = isWeek ? 'grid' : 'none';
+  document.getElementById('week-controls').style.display = isWeek ? 'flex' : 'none';
+  document.getElementById('planner-roadmap-wrap').style.display = isWeek ? 'none' : 'block';
+  if (!isWeek) renderRoadmap();
+}));
+document.querySelectorAll('#week-parity .seg-btn').forEach(b => b.addEventListener('click', () => {
+  state.parity = b.dataset.parity; document.querySelectorAll('#week-parity .seg-btn').forEach(x => x.classList.toggle('active', x === b)); saveState(); renderCalendar();
+}));
+document.getElementById('btn-toggle-work').addEventListener('click', e => { state.showWork = !state.showWork; e.target.textContent = state.showWork ? '隐藏课表' : '显示课表'; saveState(); renderCalendar(); });
+
+/* =========================================================
+   8. MEMO (SIDE DIRECTORY NAV + CLEAN BULLET LIST CARDS)
+   ========================================================= */
+let memoFilter = { type:'all', value:'全部', label:'全部知识点' };
+let memoQMode = 'due', memoIdx = 0;
+
+function getMemoFiltered() {
+  const now = Date.now();
+  return state.cards.filter(c => {
+    if (memoFilter.type === 'group' && (c.group || '其他') !== memoFilter.value) return false;
+    if (memoFilter.type === 'cat' && c.cat !== memoFilter.value) return false;
+    if (memoQMode === 'due') return !c.due || c.due <= now;
+    return true;
+  });
+}
+
+function renderMemoNav() {
+  const groups = {};
+  state.cards.forEach(c => {
+    const g = c.group || '其他';
+    if (!groups[g]) groups[g] = {};
+    groups[g][c.cat] = (groups[g][c.cat] || 0) + 1;
+  });
+
+  let navHtml = `<div class="side-group-title">总览</div>
+    <button class="side-link ${memoFilter.type==='all'?'active':''}" data-mtype="all" data-mval="全部" data-mlbl="全部知识点">
+      <span>全部背诵卡</span><span class="side-count">${state.cards.length}</span>
+    </button>`;
+  let optHtml = `<option value="all|全部|全部知识点" ${memoFilter.type==='all'?'selected':''}>全部背诵卡 (${state.cards.length})</option>`;
+
+  Object.entries(groups).forEach(([gName, cats]) => {
+    const gTotal = Object.values(cats).reduce((a,b) => a+b, 0);
+    navHtml += `<div class="side-group-title">${gName}</div>
+      <button class="side-link ${memoFilter.type==='group'&&memoFilter.value===gName?'active':''}" data-mtype="group" data-mval="${gName}" data-mlbl="${gName}（全部）">
+        <span>全部${gName.split(' ')[0]}</span><span class="side-count">${gTotal}</span>
+      </button>`;
+    optHtml += `<optgroup label="${gName}">`;
+    Object.entries(cats).forEach(([cat, cnt]) => {
+      const isAct = memoFilter.type === 'cat' && memoFilter.value === cat;
+      navHtml += `<button class="side-link ${isAct?'active':''}" data-mtype="cat" data-mval="${cat}" data-mlbl="${cat}">
+        <span>${cat}</span><span class="side-count">${cnt}</span>
+      </button>`;
+      optHtml += `<option value="cat|${cat}|${cat}" ${isAct?'selected':''}>${cat} (${cnt})</option>`;
+    });
+    optHtml += `</optgroup>`;
+  });
+
+  const nav = document.getElementById('memo-side-nav');
+  nav.innerHTML = navHtml;
+  nav.querySelectorAll('.side-link').forEach(b => b.addEventListener('click', () => {
+    memoFilter = { type: b.dataset.mtype, value: b.dataset.mval, label: b.dataset.mlbl };
+    memoIdx = 0; renderMemo();
+  }));
+  const msel = document.getElementById('memo-mobile-select');
+  msel.innerHTML = optHtml;
+  msel.onchange = () => {
+    const [type, value, label] = msel.value.split('|');
+    memoFilter = { type, value, label }; memoIdx = 0; renderMemo();
+  };
+}
+
+function renderClozeLines(rawText) {
+  const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+  const fmt = s => s.replace(/\{\{(.*?)\}\}/g, '<span class="cloze" tabindex="0">$1</span>');
+  if (lines.length <= 1) return `<div>${fmt(rawText)}</div>`;
+  return `<ul class="fc-list">${lines.map(l => `<li>${fmt(l)}</li>`).join('')}</ul>`;
+}
+
+function renderMemo() {
+  const now = Date.now();
+  document.getElementById('st-due').textContent = state.cards.filter(c => !c.due || c.due <= now).length;
+  document.getElementById('st-mastered').textContent = state.cards.filter(c => (c.stability || 0) >= 6).length;
+  document.getElementById('st-total').textContent = state.cards.length;
+  document.getElementById('st-reviewed').textContent = state.reviewedToday;
+  document.getElementById('memo-cur-heading').textContent = memoFilter.label;
+  renderMemoNav();
+
+  const queue = getMemoFiltered();
+  const stage = document.getElementById('memo-stage');
+  if (!queue.length) {
+    stage.innerHTML = `<div class="flashcard" style="text-align:center;padding:42px 24px;"><div style="font-size:34px;margin-bottom:8px;">🎉</div><div style="font-size:18px;font-weight:700;margin-bottom:6px;">该分类今日到期卡片已全部背完！</div><div style="font-size:13.5px;color:var(--text-2);margin-bottom:18px;">切换左侧其他板块，或切到「浏览全部」继续复习。</div><button class="btn btn-tonal" id="btn-switch-all">切换到「浏览全部」</button></div>`;
+    document.getElementById('btn-switch-all').addEventListener('click', () => { memoQMode = 'all'; document.querySelectorAll('#memo-queue-mode .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.qmode==='all')); renderMemo(); });
+    return;
+  }
+  if (memoIdx >= queue.length) memoIdx = 0;
+  const card = queue[memoIdx];
+  stage.innerHTML = `<div class="flashcard">
+    <div class="fc-top">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <span class="tag ${(card.group||'').includes('职测')?'tag-blue':'tag-purple'}">${card.cat}</span>
+        <span class="tag">${card.source}</span>
+        <span class="tag">${memoIdx + 1} / ${queue.length}</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" id="btn-toggle-hint">口诀/提示</button>
+        <button class="btn btn-sm btn-tonal" id="btn-reveal-all">全部揭示</button>
+      </div>
+    </div>
+    <div class="fc-title">${card.title}</div>
+    <div class="fc-body">${renderClozeLines(card.text)}</div>
+    <div class="fc-hint" id="fc-hint"><b>记忆提示：</b>${card.hint || '结合真题巩固记忆。'}</div>
+    <div class="fsrs-row">
+      <button class="fsrs-btn fsrs-again" data-rate="1"><div class="f-lbl">忘了</div><div class="f-int">${FSRS.preview(card,1)}</div></button>
+      <button class="fsrs-btn fsrs-hard" data-rate="2"><div class="f-lbl">模糊</div><div class="f-int">${FSRS.preview(card,2)}</div></button>
+      <button class="fsrs-btn fsrs-good" data-rate="3"><div class="f-lbl">记住</div><div class="f-int">${FSRS.preview(card,3)}</div></button>
+      <button class="fsrs-btn fsrs-easy" data-rate="4"><div class="f-lbl">极熟</div><div class="f-int">${FSRS.preview(card,4)}</div></button>
+    </div>
+  </div>`;
+  stage.querySelectorAll('.cloze').forEach(sp => sp.addEventListener('click', () => sp.classList.toggle('revealed')));
+  document.getElementById('btn-reveal-all').addEventListener('click', () => {
+    const cs = stage.querySelectorAll('.cloze'); const allOpen = [...cs].every(c => c.classList.contains('revealed'));
+    cs.forEach(c => c.classList.toggle('revealed', !allOpen));
+  });
+  document.getElementById('btn-toggle-hint').addEventListener('click', () => document.getElementById('fc-hint').classList.toggle('show'));
+  stage.querySelectorAll('.fsrs-btn').forEach(btn => btn.addEventListener('click', () => {
+    const res = FSRS.schedule(card, Number(btn.dataset.rate));
+    Object.assign(card, res); state.reviewedToday += 1; saveState();
+    if (memoQMode === 'all') memoIdx = (memoIdx + 1) % queue.length;
+    toast(`已记录 · ${res.intervalLabel}复习`); renderMemo();
+  }));
+}
+document.querySelectorAll('#memo-queue-mode .seg-btn').forEach(b => b.addEventListener('click', () => {
+  memoQMode = b.dataset.qmode; memoIdx = 0;
+  document.querySelectorAll('#memo-queue-mode .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+  renderMemo();
+}));
+
+/* =========================================================
+   9. PRACTICE LAB (PURE ZHICE + SIDE DIRECTORY NAV + ANTI-PALM)
+   ========================================================= */
+let pracFilter = { type:'paper', value:'real2018', label:'2018联考《职测D》真题' };
+let pracIdx = 0, userAnswers = {}, qElapsed = {}, quizSubmitted = false, timerRunning = true, timerSec = 0, timerHandle = null;
+
+function getQuizList() {
+  if (pracFilter.type === 'paper') return QUESTIONS.filter(q => q.paper === pracFilter.value);
+  if (pracFilter.type === 'module') return QUESTIONS.filter(q => q.module === pracFilter.value);
+  return QUESTIONS;
+}
+
+function renderPracNav() {
+  const papers = [
+    { val:'real2018', name:'2018 联考真题精选', cnt: QUESTIONS.filter(q=>q.paper==='real2018').length },
+    { val:'mock1', name:'基础热身模拟卷', cnt: QUESTIONS.filter(q=>q.paper==='mock1').length }
+  ];
+  const modules = ['资料分析','数量关系','判断推理','言语理解','策略选择','常识判断'].map(m => ({
+    val: m, cnt: QUESTIONS.filter(q=>q.module===m).length
+  }));
+
+  let navHtml = `<div class="side-group-title">按套卷刷题（真题 / 模拟）</div>`;
+  let optHtml = `<optgroup label="按套卷刷题">`;
+  papers.forEach(p => {
+    const act = pracFilter.type==='paper' && pracFilter.value===p.val;
+    navHtml += `<button class="side-link ${act?'active':''}" data-ptype="paper" data-pval="${p.val}" data-plbl="${p.name}"><span>${p.name}</span><span class="side-count">${p.cnt}</span></button>`;
+    optHtml += `<option value="paper|${p.val}|${p.name}" ${act?'selected':''}>${p.name} (${p.cnt}题)</option>`;
+  });
+  optHtml += `</optgroup><optgroup label="按板块专项刷题">`;
+  navHtml += `<div class="side-group-title">按板块专项刷题</div>`;
+  modules.forEach(m => {
+    const act = pracFilter.type==='module' && pracFilter.value===m.val;
+    navHtml += `<button class="side-link ${act?'active':''}" data-ptype="module" data-pval="${m.val}" data-plbl="${m.val}专项"><span>${m.val}</span><span class="side-count">${m.cnt}</span></button>`;
+    optHtml += `<option value="module|${m.val}|${m.val}专项" ${act?'selected':''}>${m.val} (${m.cnt}题)</option>`;
+  });
+  optHtml += `</optgroup>`;
+
+  const nav = document.getElementById('prac-side-nav');
+  nav.innerHTML = navHtml;
+  nav.querySelectorAll('.side-link').forEach(b => b.addEventListener('click', () => switchPracFilter(b.dataset.ptype, b.dataset.pval, b.dataset.plbl)));
+  const msel = document.getElementById('prac-mobile-select');
+  msel.innerHTML = optHtml;
+  msel.onchange = () => { const [t, v, l] = msel.value.split('|'); switchPracFilter(t, v, l); };
+}
+
+function switchPracFilter(type, value, label) {
+  pracFilter = { type, value, label };
+  pracIdx = 0; userAnswers = {}; qElapsed = {}; quizSubmitted = false; timerSec = 0; timerRunning = true;
+  document.getElementById('btn-timer-toggle').textContent = '暂停';
+  document.getElementById('quiz-result-box').style.display = 'none';
+  renderPractice();
+}
+
+function startTimer() {
+  clearInterval(timerHandle);
+  timerHandle = setInterval(() => {
+    if (!timerRunning || quizSubmitted) return;
+    const cur = getQuizList()[pracIdx]; timerSec += 1;
+    if (cur) qElapsed[cur.id] = (qElapsed[cur.id] || 0) + 1;
+    document.getElementById('prac-timer').textContent = `${String(Math.floor(timerSec/60)).padStart(2,'0')}:${String(timerSec%60).padStart(2,'0')}`;
+  }, 1000);
+}
+
+function renderPractice() {
+  renderPracNav();
+  const list = getQuizList(); const q = list[pracIdx];
+  document.getElementById('prac-progress').textContent = `第 ${pracIdx + 1} / ${list.length} 题`;
+  document.getElementById('prac-module-tag').textContent = q.module;
+  document.getElementById('prac-source-tag').textContent = q.source;
+  const letters = ['A','B','C','D'], ua = userAnswers[q.id];
+
+  document.getElementById('question-container').innerHTML = `
+    ${q.material || ''}
+    <div class="q-stem">${pracIdx + 1}. ${q.stem}</div>
+    <div class="opt-list">${q.opts.map((opt, idx) => {
+      let cls = '';
+      if (quizSubmitted) { if (idx === q.ans) cls = 'correct'; else if (ua === idx) cls = 'wrong'; }
+      else if (ua === idx) cls = 'selected';
+      return `<button class="opt-btn ${cls}" data-idx="${idx}"><span class="opt-letter">${letters[idx]}</span><span>${opt}</span></button>`;
+    }).join('')}</div>
+    ${quizSubmitted ? `<div style="margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:14px;">
+      <b>正确答案：${letters[q.ans]}</b>（本题耗时 ${qElapsed[q.id]||0} 秒）<br><span style="color:var(--text-2);">${q.explain}</span></div>` : ''}`;
+
+  if (!quizSubmitted) {
+    document.querySelectorAll('.opt-btn').forEach(b => b.addEventListener('click', () => { userAnswers[q.id] = Number(b.dataset.idx); renderPractice(); }));
+  }
+  const sheet = document.getElementById('answer-sheet');
+  sheet.innerHTML = list.map((item, i) => {
+    let cls = i === pracIdx ? 'current' : '';
+    if (quizSubmitted) cls += userAnswers[item.id] === item.ans ? ' is-correct' : ' is-wrong';
+    else if (userAnswers[item.id] !== undefined) cls += ' answered';
+    return `<button class="sheet-num ${cls}" data-i="${i}">${i+1}</button>`;
+  }).join('');
+  sheet.querySelectorAll('.sheet-num').forEach(b => b.addEventListener('click', () => { pracIdx = Number(b.dataset.i); renderPractice(); }));
+  document.getElementById('btn-star-q').textContent = state.mistakes[q.id] ? '已在错题本 ★' : '收藏错题';
+  setTimeout(() => { resizeCanvas(); redrawDraft(q.id); }, 30);
+}
+
+document.getElementById('btn-prev-q').addEventListener('click', () => { if (pracIdx > 0) { pracIdx -= 1; renderPractice(); } });
+document.getElementById('btn-next-q').addEventListener('click', () => { if (pracIdx < getQuizList().length - 1) { pracIdx += 1; renderPractice(); } });
+document.getElementById('btn-timer-toggle').addEventListener('click', e => { timerRunning = !timerRunning; e.target.textContent = timerRunning ? '暂停' : '继续'; });
+document.getElementById('btn-star-q').addEventListener('click', () => {
+  const q = getQuizList()[pracIdx];
+  if (state.mistakes[q.id]) { delete state.mistakes[q.id]; toast('已移出错题本'); }
+  else { state.mistakes[q.id] = { qId:q.id, userAns:userAnswers[q.id], reason:'待复盘', savedAt:new Date().toLocaleDateString(), timeSec:qElapsed[q.id]||0 }; toast('已收录到错题本（含草稿笔迹）'); }
+  saveState(); renderPractice();
+});
+document.getElementById('btn-submit-quiz').addEventListener('click', () => {
+  const list = getQuizList(); quizSubmitted = true; let correct = 0, wrongCount = 0;
+  list.forEach(q => {
+    if (userAnswers[q.id] === q.ans) correct += 1;
+    else { wrongCount += 1; if (!state.mistakes[q.id]) state.mistakes[q.id] = { qId:q.id, userAns:userAnswers[q.id], reason:'待归因', savedAt:new Date().toLocaleDateString(), timeSec:qElapsed[q.id]||0 }; }
+  });
+  saveState();
+  const acc = Math.round(correct / list.length * 100);
+  const box = document.getElementById('quiz-result-box'); box.style.display = 'block';
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <div><div style="font-size:18px;font-weight:700;">本组正确率 <span style="color:${acc>=80?'var(--green)':'var(--blue)'}">${acc}%</span>（答对 ${correct}/${list.length}）</div>
+    <div style="font-size:13px;color:var(--text-2);margin-top:3px;">总用时 ${Math.floor(timerSec/60)}分${timerSec%60}秒 · ${wrongCount} 道错题已自动收录进「错题复盘」</div></div>
+    <button class="btn btn-tonal" onclick="document.querySelector('[data-tab=mistakes]').click()">去错题复盘 →</button></div>`;
+  renderPractice();
+});
+
+/* ===== Anti-Palm-Rejection Apple Pencil Draft Canvas ===== */
+const canvas = document.getElementById('draft-canvas'), ctx = canvas.getContext('2d');
+const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+let draftMode = false, penColor = '#d93025', penWidth = 2.4, penAlpha = 1, isEraser = false, penOnly = isTouchDevice, drawing = false, curStroke = null;
+function syncPenOnlyBtn() { const b = document.getElementById('btn-pen-only'); b.textContent = `防手掌误触: ${penOnly?'开':'关'}`; b.classList.toggle('active', penOnly); }
+syncPenOnlyBtn();
+
+function resizeCanvas() {
+  const stage = document.getElementById('practice-stage'); if (!stage || !stage.offsetWidth) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = stage.clientWidth * dpr; canvas.height = stage.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const q = getQuizList()[pracIdx]; if (q) redrawDraft(q.id);
+}
+window.addEventListener('resize', resizeCanvas);
+function drawSmoothStroke(s) {
+  if (!s.points || s.points.length < 2) return;
+  ctx.save(); ctx.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
+  ctx.strokeStyle = s.color; ctx.globalAlpha = s.alpha; ctx.lineWidth = s.width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(s.points[0][0], s.points[0][1]);
+  for (let i = 1; i < s.points.length - 1; i++) ctx.quadraticCurveTo(s.points[i][0], s.points[i][1], (s.points[i][0]+s.points[i+1][0])/2, (s.points[i][1]+s.points[i+1][1])/2);
+  const last = s.points[s.points.length-1]; ctx.lineTo(last[0], last[1]); ctx.stroke(); ctx.restore();
+}
+function redrawDraft(qId) { ctx.clearRect(0, 0, canvas.width, canvas.height); (state.drafts[qId] || []).forEach(drawSmoothStroke); }
+['touchstart','touchmove','touchend'].forEach(ev => canvas.addEventListener(ev, e => { if (draftMode) e.preventDefault(); }, { passive:false }));
+canvas.addEventListener('pointerdown', e => {
+  if (!draftMode || (penOnly && e.pointerType === 'touch')) return;
+  e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch {}
+  const rect = canvas.getBoundingClientRect(); drawing = true;
+  const p = e.pressure && e.pressure > 0 ? (0.72 + e.pressure * 0.55) : 1;
+  curStroke = { color:penColor, width: isEraser ? 22 : Number((penWidth*p).toFixed(2)), alpha: isEraser ? 1 : penAlpha, erase:isEraser, points:[[e.clientX-rect.left, e.clientY-rect.top]] };
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drawing || !curStroke || (penOnly && e.pointerType === 'touch')) return;
+  e.preventDefault(); const rect = canvas.getBoundingClientRect();
+  curStroke.points.push([e.clientX - rect.left, e.clientY - rect.top]);
+  const q = getQuizList()[pracIdx]; redrawDraft(q.id); drawSmoothStroke(curStroke);
+});
+function finishStroke() {
+  if (!drawing || !curStroke) return; drawing = false;
+  const q = getQuizList()[pracIdx]; if (!state.drafts[q.id]) state.drafts[q.id] = [];
+  if (curStroke.points.length > 1) state.drafts[q.id].push(curStroke);
+  curStroke = null; saveState();
+}
+canvas.addEventListener('pointerup', finishStroke); canvas.addEventListener('pointercancel', finishStroke);
+function setDraftMode(on) {
+  draftMode = on; canvas.classList.toggle('drawing', on); document.body.classList.toggle('draft-locking', on);
+  document.getElementById('practice-stage').classList.toggle('draft-active', on);
+  document.getElementById('draft-toolbar').classList.toggle('show', on);
+  document.getElementById('btn-draft-toggle').textContent = on ? '退出草稿蒙版' : '开启草稿蒙版';
+  if (on) { resizeCanvas(); toast(penOnly ? '蒙版已开启（防手掌误触：仅 Pencil 书写）' : '蒙版已开启'); }
+}
+document.getElementById('btn-draft-toggle').addEventListener('click', () => setDraftMode(!draftMode));
+document.getElementById('btn-close-draft').addEventListener('click', () => setDraftMode(false));
+document.querySelectorAll('.pen-swatch').forEach(sw => sw.addEventListener('click', () => {
+  isEraser = false; document.getElementById('btn-eraser').classList.remove('active');
+  document.querySelectorAll('.pen-swatch').forEach(x => x.classList.toggle('active', x === sw));
+  penColor = sw.dataset.color; penWidth = Number(sw.dataset.width); penAlpha = Number(sw.dataset.alpha);
+}));
+document.getElementById('btn-eraser').addEventListener('click', e => { isEraser = !isEraser; e.target.classList.toggle('active', isEraser); });
+document.getElementById('btn-undo-stroke').addEventListener('click', () => { const q = getQuizList()[pracIdx]; if (state.drafts[q.id]?.length) { state.drafts[q.id].pop(); saveState(); redrawDraft(q.id); } });
+document.getElementById('btn-clear-draft').addEventListener('click', () => { const q = getQuizList()[pracIdx]; state.drafts[q.id] = []; saveState(); redrawDraft(q.id); });
+document.getElementById('btn-pen-only').addEventListener('click', () => { penOnly = !penOnly; syncPenOnlyBtn(); toast(penOnly ? '已开启防手掌误触' : '已关闭防手掌误触'); });
+
+/* =========================================================
+   10. MISTAKES & AI ASSISTANT & MODALS
+   ========================================================= */
+function renderMistakes() {
+  const box = document.getElementById('mistakes-list'), keys = Object.keys(state.mistakes);
+  if (!keys.length) { box.innerHTML = `<div class="card" style="text-align:center;padding:40px 20px;color:var(--text-2);">目前错题本为空。去「职测刷题」交卷或收藏错题，错题与草稿笔迹会自动汇总到这里。</div>`; return; }
+  const letters = ['A','B','C','D'], reasons = ['待归因','知识缺口','读题失误','计算误差','时间不够'];
+  box.innerHTML = keys.map(k => {
+    const m = state.mistakes[k], q = QUESTIONS.find(x => x.id === k); if (!q) return '';
+    return `<div class="card" style="margin-bottom:12px;">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="tag tag-red">${q.module}</span><span class="tag">${q.source}</span>${(state.drafts[k]||[]).length?'<span class="tag tag-blue">含手写草稿</span>':''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-ai" data-aidiag="${k}">✦ AI分析</button><button class="btn btn-sm btn-tonal" data-revisit="${k}">原题+草稿</button><button class="btn btn-sm" data-delm="${k}">移出</button></div>
+      </div>
+      <div style="font-weight:600;margin-bottom:8px;">${q.stem}</div>
+      <div style="font-size:13.5px;margin-bottom:10px;">你的选择：<b style="color:var(--red);">${m.userAns!==undefined?letters[m.userAns]:'未作答'}</b> · 正确答案：<b style="color:var(--green);">${letters[q.ans]}</b><br><span style="color:var(--text-2);">${q.explain}</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><span style="font-size:12.5px;color:var(--text-2);">错因：</span>${reasons.map(r => `<button class="chip ${m.reason===r?'active':''}" style="padding:3px 10px;font-size:12px;" data-mk="${k}" data-r="${r}">${r}</button>`).join('')}</div></div>`;
+  }).join('');
+  box.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { state.mistakes[b.dataset.mk].reason = b.dataset.r; saveState(); renderMistakes(); }));
+  box.querySelectorAll('[data-delm]').forEach(b => b.addEventListener('click', () => { delete state.mistakes[b.dataset.delm]; saveState(); renderMistakes(); }));
+  box.querySelectorAll('[data-revisit]').forEach(b => b.addEventListener('click', () => {
+    const q = QUESTIONS.find(x => x.id === b.dataset.revisit);
+    pracFilter = { type:'paper', value:q.paper, label:q.source }; pracIdx = getQuizList().findIndex(x => x.id === q.id); quizSubmitted = true;
+    document.querySelector('[data-tab="practice"]').click(); toast('已定位原题并还原草稿笔迹');
+  }));
+  box.querySelectorAll('[data-aidiag]').forEach(b => b.addEventListener('click', () => {
+    const q = QUESTIONS.find(x => x.id === b.dataset.aidiag), m = state.mistakes[b.dataset.aidiag];
+    openAIDrawer(); sendAIMessage(`请帮我分析这道职测错题的易错陷阱和速解技巧：\n【题干】${q.stem}\n【解析】${q.explain}\n【我标记的错因】${m.reason}`);
+  }));
+}
+document.getElementById('btn-export-mistakes').addEventListener('click', () => navigator.clipboard?.writeText(JSON.stringify(state.mistakes,null,2)).then(() => toast('已复制错题 JSON')));
+
+const aiDrawer = document.getElementById('ai-drawer');
+function openAIDrawer() { aiDrawer.classList.add('open'); }
+document.getElementById('btn-open-ai').addEventListener('click', openAIDrawer);
+document.getElementById('btn-close-ai').addEventListener('click', () => aiDrawer.classList.remove('open'));
+function appendAIBubble(role, text) {
+  const box = document.getElementById('ai-msgs'), div = document.createElement('div');
+  div.className = 'ai-bubble ' + role; div.textContent = text; box.appendChild(div); box.scrollTop = box.scrollHeight; return div;
+}
+async function sendAIMessage(promptText) {
+  const msg = (promptText || document.getElementById('ai-input').value).trim(); if (!msg) return;
+  if (!promptText) document.getElementById('ai-input').value = '';
+  appendAIBubble('user', msg);
+  const cfg = state.aiConfig;
+  if (!cfg.apiKey) { appendAIBubble('bot', '请先点右上角「配置API」填入你的 DeepSeek 或 Gemini API Key。'); return; }
+  const thinking = appendAIBubble('bot', '正在结合你的备考档案思考...');
+  const sysContext = `你是 Ivy（武汉在职高中英语教师，港城大英语硕士+中小学一级教师，备考2027武汉事业单位D类中学）的私人备考助教。保护休息、午休、护腰与身心健康，不叠欠账。
+当前已完成日历：${state.events.filter(e=>e.done).map(e=>e.title).join('、')||'无'}；待完成：${state.events.filter(e=>!e.done).map(e=>e.title).join('、')}；今日已背诵${state.reviewedToday}张；错题${Object.keys(state.mistakes).length}题。
+如用户要求生成挖空题卡，请附带一段标准 \`\`\`json [...] \`\`\` 数组（字段：group, cat, source, title, text用{{挖空}}且多条要点用\\n换行分隔, hint）。回答简洁务实。`;
+  try {
+    let reply = '';
+    if (cfg.provider === 'gemini') {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cfg.model||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ contents:[{ role:'user', parts:[{ text: sysContext + '\n\n用户：' + msg }] }] })
+      });
+      const data = await res.json(); if (!res.ok) throw new Error(data.error?.message || 'Gemini 请求失败');
+      reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '未返回内容';
+    } else {
+      const res = await fetch(cfg.endpoint || 'https://api.deepseek.com/chat/completions', {
+        method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+cfg.apiKey},
+        body: JSON.stringify({ model: cfg.model || 'deepseek-chat', messages:[{ role:'system', content:sysContext }, { role:'user', content:msg }] })
+      });
+      const data = await res.json(); if (!res.ok) throw new Error(data.error?.message || 'API 请求失败');
+      reply = data.choices?.[0]?.message?.content || '未返回内容';
+    }
+    thinking.textContent = reply;
+    const match = reply.match(/```json\s*([\s\S]*?)```/);
+    if (match) {
+      try {
+        const parsed = JSON.parse(match[1]);
+        if (Array.isArray(parsed) && parsed[0]?.text) {
+          const btn = document.createElement('button'); btn.className = 'btn btn-sm btn-primary'; btn.style.marginTop = '8px';
+          btn.textContent = `✦ 一键导入这 ${parsed.length} 张挖空卡到背书库`;
+          btn.onclick = () => {
+            parsed.forEach((c, i) => state.cards.push({ id:'ai-'+Date.now()+'-'+i, group:c.group||'综应中学 · 必背理论', cat:c.cat||'AI生成', source:c.source||'AI助教', title:c.title||'新考点', text:c.text, hint:c.hint||'', reps:0, lapses:0, stability:0, difficulty:5, due:0 }));
+            saveState(); renderMemo(); toast(`已成功导入 ${parsed.length} 张新挖空卡！`); btn.disabled = true; btn.textContent = '✓ 已导入';
+          };
+          thinking.appendChild(document.createElement('br')); thinking.appendChild(btn);
+        }
+      } catch {}
+    }
+  } catch (err) { thinking.textContent = `调用失败：${err.message}`; }
+}
+document.getElementById('btn-ai-send').addEventListener('click', () => sendAIMessage());
+document.querySelectorAll('[data-qprompt]').forEach(b => b.addEventListener('click', () => sendAIMessage(b.dataset.qprompt)));
+document.getElementById('btn-ai-settings').addEventListener('click', () => {
+  const c = state.aiConfig;
+  openModal(`<div class="card-title" style="margin-bottom:6px;">配置 AI 智能模型</div>
+    <div class="card-sub" style="margin-bottom:14px;">API Key 仅安全保存在本设备浏览器本地。</div>
+    <div class="form-row"><label>服务商</label><select class="form-select" id="ai-prov"><option value="deepseek" ${c.provider==='deepseek'?'selected':''}>DeepSeek（推荐·国内直连）</option><option value="gemini" ${c.provider==='gemini'?'selected':''}>Google Gemini</option><option value="custom" ${c.provider==='custom'?'selected':''}>其他 OpenAI 兼容</option></select></div>
+    <div class="form-row"><label>API Key</label><input class="form-input" id="ai-key" type="password" value="${c.apiKey}" placeholder="sk-... 或 AIza..."></div>
+    <div class="form-row"><label>模型</label><input class="form-input" id="ai-model" value="${c.model}"></div>
+    <div class="form-row"><label>接口地址</label><input class="form-input" id="ai-ep" value="${c.endpoint}"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ai-save">保存</button></div>`);
+  const prov = document.getElementById('ai-prov');
+  prov.addEventListener('change', () => {
+    if (prov.value==='deepseek') { document.getElementById('ai-model').value='deepseek-chat'; document.getElementById('ai-ep').value='https://api.deepseek.com/chat/completions'; }
+    else if (prov.value==='gemini') { document.getElementById('ai-model').value='gemini-2.5-flash'; document.getElementById('ai-ep').value=''; }
+  });
+  document.getElementById('ai-save').addEventListener('click', () => {
+    state.aiConfig = { provider:prov.value, apiKey:document.getElementById('ai-key').value.trim(), model:document.getElementById('ai-model').value.trim(), endpoint:document.getElementById('ai-ep').value.trim() };
+    saveState(); closeModal(); toast('AI 模型配置已保存');
+  });
+});
+
+const modal = document.getElementById('modal'), modalBody = document.getElementById('modal-body');
+function openModal(html) { modalBody.innerHTML = html; modal.classList.add('open'); }
+function closeModal() { modal.classList.remove('open'); }
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+document.getElementById('btn-add-event').addEventListener('click', () => {
+  openModal(`<div class="card-title" style="margin-bottom:14px;">添加日程安排</div>
+    <div class="form-row"><label>日期</label><select class="form-select" id="ne-day">${WEEK_DAYS.map(d => `<option value="${d.key}" ${d.key===3?'selected':''}>${d.dow} (${d.date})</option>`).join('')}</select></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div class="form-row"><label>开始</label><input class="form-input" id="ne-start" type="time" value="19:30"></div><div class="form-row"><label>结束</label><input class="form-input" id="ne-end" type="time" value="20:45"></div></div>
+    <div class="form-row"><label>类型</label><select class="form-select" id="ne-cat"><option value="study">职测学习（蓝）</option><option value="essay">综应纸笔（紫）</option><option value="health">护腰运动（绿）</option><option value="rest">休息缓冲（暖黄）</option></select></div>
+    <div class="form-row"><label>标题</label><input class="form-input" id="ne-title" placeholder="例如：高照资料第3讲 基期量"></div>
+    <div class="form-row"><label>备注</label><input class="form-input" id="ne-note"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ne-save">保存</button></div>`);
+  document.getElementById('ne-save').addEventListener('click', () => {
+    const title = document.getElementById('ne-title').value.trim(); if (!title) return toast('请填写标题');
+    state.events.push({ id:'s-'+Date.now(), day:Number(document.getElementById('ne-day').value), start:document.getElementById('ne-start').value, end:document.getElementById('ne-end').value, cat:document.getElementById('ne-cat').value, title, note:document.getElementById('ne-note').value.trim(), done:false });
+    saveState(); renderCalendar(); closeModal(); toast('已添加到周日历');
+  });
+});
+document.getElementById('btn-add-task').addEventListener('click', () => {
+  openModal(`<div class="card-title" style="margin-bottom:14px;">新增轻量任务</div>
+    <div class="form-row"><label>任务内容</label><input class="form-input" id="nt-text"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div class="form-row"><label>模块</label><input class="form-input" id="nt-mod" value="资料分析"></div><div class="form-row"><label>分钟</label><input class="form-input" id="nt-mins" type="number" value="25"></div></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" id="nt-save">添加</button></div>`);
+  document.getElementById('nt-save').addEventListener('click', () => {
+    const text = document.getElementById('nt-text').value.trim(); if (!text) return toast('请填写任务');
+    state.tasks.unshift({ id:'t-'+Date.now(), text, module:document.getElementById('nt-mod').value||'备考', mins:Number(document.getElementById('nt-mins').value)||20, done:false });
+    saveState(); renderTasks(); closeModal(); toast('已加入任务池');
+  });
+});
+document.getElementById('btn-import-cards').addEventListener('click', () => {
+  openModal(`<div class="card-title" style="margin-bottom:6px;">导入挖空题卡（JSON）</div>
+    <textarea class="form-textarea" id="imp-json" placeholder='[{"group":"职测 · 公式与口诀","cat":"资料分析","source":"讲义","title":"标题","text":"要点1{{挖空}}\\n要点2{{挖空}}","hint":"提示"}]'></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" id="imp-save">导入</button></div>`);
+  document.getElementById('imp-save').addEventListener('click', () => {
+    try {
+      const arr = JSON.parse(document.getElementById('imp-json').value); if (!Array.isArray(arr)) throw 0;
+      arr.forEach((c,i) => state.cards.push({ id:'imp-'+Date.now()+'-'+i, group:c.group||'综应中学 · 必背理论', cat:c.cat||'补充', source:c.source||'导入', title:c.title||'未命名', text:c.text||'', hint:c.hint||'', reps:0, lapses:0, stability:0, difficulty:5, due:0 }));
+      saveState(); renderMemo(); closeModal(); toast(`成功导入 ${arr.length} 张题卡`);
+    } catch { toast('JSON 格式有误'); }
+  });
+});
+document.getElementById('btn-backup').addEventListener('click', () => {
+  const safeCopy = { ...state, aiConfig: { ...state.aiConfig, apiKey: '' } };
+  openModal(`<div class="card-title" style="margin-bottom:6px;">跨设备进度备份 / 恢复</div>
+    <div class="card-sub" style="margin-bottom:10px;">出于安全，备份不含 API Key。复制发到另一台设备粘贴恢复即可同步。</div>
+    <textarea class="form-textarea" id="bk-json">${JSON.stringify(safeCopy)}</textarea>
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap;">
+      <button class="btn btn-sm" id="bk-reset" style="color:var(--red);">重置默认</button>
+      <div style="display:flex;gap:8px;"><button class="btn btn-tonal" id="bk-copy">复制</button><button class="btn btn-primary" id="bk-restore">恢复</button></div>
+    </div>`);
+  document.getElementById('bk-copy').addEventListener('click', () => navigator.clipboard?.writeText(document.getElementById('bk-json').value).then(() => toast('已复制备份')));
+  document.getElementById('bk-restore').addEventListener('click', () => {
+    try { const oldKey = state.aiConfig.apiKey; state = JSON.parse(document.getElementById('bk-json').value); if (!state.aiConfig.apiKey) state.aiConfig.apiKey = oldKey; saveState(); location.reload(); } catch { toast('格式有误'); }
+  });
+  document.getElementById('bk-reset').addEventListener('click', () => { if (confirm('确定恢复初始预设数据吗？')) { localStorage.removeItem(STORE_KEY); location.reload(); } });
+});
+
+updateCountdown(); updateBadges(); renderCalendar(); renderTasks(); startTimer();
+</script>
+</body>
+</html>
