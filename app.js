@@ -164,7 +164,10 @@ let privateManifest = null;
 let privateQuestions = [];
 let privateAnswers = {};
 let privateZongying = [];
+let privateLessons = [];
+let latestSecretaryReport = null;
 const privImgCache = new Map();
+const etagCache = {};
 
 function ensurePracticeStruct(s) {
   if (!s.practice || typeof s.practice !== 'object') {
@@ -173,6 +176,7 @@ function ensurePracticeStruct(s) {
   if (!Array.isArray(s.practice.sessions)) s.practice.sessions = [];
   if (!s.practice.qStats || typeof s.practice.qStats !== 'object') s.practice.qStats = {};
   if (!Array.isArray(s.unsealedPapers)) s.unsealedPapers = [];
+  if (!Array.isArray(s.studyLog)) s.studyLog = [];
 }
 
 function recomputeQStats(s) {
@@ -315,6 +319,7 @@ function mergeStates(local, remote) {
     targetName: (remote.updatedAt || 0) > (local.updatedAt || 0) ? (remote.targetName || local.targetName) : local.targetName,
     events: mergeById(local.events, remote.events),
     dailyTodos: mergeById(local.dailyTodos, remote.dailyTodos),
+    studyLog: mergeById(local.studyLog, remote.studyLog),
     cards: mergeById(local.cards, remote.cards),
     customQuestions: mergeById(local.customQuestions, remote.customQuestions),
     unsealedPapers: [...new Set([...(local.unsealedPapers || []), ...(remote.unsealedPapers || [])])],
@@ -464,13 +469,204 @@ function getTodosForDayObj(dObj) {
   return (state.dailyTodos || []).filter(t => !t._deleted && (t.weekKey || INITIAL_WEEK_KEY) === dObj.weekKey && t.day === dObj.day);
 }
 
+function getLinkBtnLabel(link) {
+  if (!link) return '';
+  if (link.type === 'drill') return `开始这 ${(link.qIds || []).length || 5} 题`;
+  if (link.type === 'paper') return '进入整卷';
+  if (link.type === 'lesson') return '查看讲义';
+  if (link.type === 'essay') return '开始手写';
+  if (link.type === 'memo') return '去背卡';
+  return '去完成';
+}
+
+function recordStudyLog(entry) {
+  if (!Array.isArray(state.studyLog)) state.studyLog = [];
+  state.studyLog.push({ id: 'SL-' + Date.now() + '-' + Math.floor(Math.random() * 999), date: TODAY_ISO, doneAt: Date.now(), updatedAt: Date.now(), ...entry });
+}
+
+function copyTextWithToast(txt, label = '路径') {
+  if (!txt) return;
+  navigator.clipboard?.writeText(txt).then(() => toast(`已复制${label}`)).catch(() => {
+    prompt(`请手动复制${label}：`, txt);
+  });
+}
+
+function launchTaskLink(link, ctx = {}) {
+  if (!link) return;
+  if (link.type === 'drill') {
+    const allMap = new Map(getAllQuestions(true).map(q => [q.id, q]));
+    const validIds = (link.qIds || []).filter(id => allMap.has(id));
+    if (!validIds.length) {
+      return toast('请先点击右上角「私有同步」拉取历年真题库，再直达这组真题');
+    }
+    switchTab('practice');
+    createAndOpenSession({
+      title: link.label || `定向刷题（${validIds.length}题）`,
+      mode: link.mode || 'exam',
+      scope: { linkedEventId: ctx.eventId || null, linkedTodoId: ctx.todoId || null, drillLabel: link.label || '' },
+      qIds: validIds
+    });
+  } else if (link.type === 'paper') {
+    const pool = getAllQuestions(true).filter(q => q.paper === link.paperId);
+    if (!pool.length) return toast('请先点击右上角「私有同步」拉取历年真题库');
+    switchTab('practice');
+    createAndOpenSession({
+      title: link.label || `${pool[0].source || link.paperId}（${pool.length}题）`,
+      mode: link.mode || 'exam',
+      scope: { paper: link.paperId, linkedEventId: ctx.eventId || null, linkedTodoId: ctx.todoId || null },
+      qIds: pool.map(q => q.id)
+    });
+  } else if (link.type === 'lesson') {
+    openLessonModal(link, ctx);
+  } else if (link.type === 'essay') {
+    openEssayTaskModal(link, ctx);
+  } else if (link.type === 'memo') {
+    if (link.cat) memoFilter = { type: 'cat', value: link.cat, label: link.cat };
+    else if (link.group) memoFilter = { type: 'group', value: link.group, label: link.group };
+    memoIdx = 0;
+    switchTab('memo');
+  }
+}
+
+function openLessonModal(link, ctx = {}) {
+  const lec = privateLessons.find(l => l.id === link.lessonId);
+  if (!lec) {
+    openModal(`<div class="card-title" style="margin-bottom:8px;">课程讲义定位</div>
+      <div style="font-size:13.5px;color:var(--text-2);margin-bottom:14px;">尚未同步课程目录（lessons.json）。请先点右上角「私有同步」→「立即拉取」。</div>
+      <div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" onclick="closeModal()">知道了</button></div>`);
+    return;
+  }
+  const hasPractice = Array.isArray(link.practiceQIds) && link.practiceQIds.length > 0;
+  openModal(`<div class="card-title" style="margin-bottom:6px;">${escHtml(lec.lesson)}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+      <span class="tag tag-blue">${escHtml(lec.module)}</span>
+      <span class="tag">${escHtml(lec.teacher)}</span>
+      <span class="tag">${escHtml(lec.pages)}</span>
+    </div>
+    <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">讲义目录位置（在 iPad「文件」App 或 Goodnotes 打开）</div>
+    <div class="path-copy-box" style="margin-bottom:12px;">
+      <span>${escHtml(lec.pdf || '未登记路径')}</span>
+      <button class="btn btn-xs btn-tonal" id="btn-copy-pdf">复制路径</button>
+    </div>
+    <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">讲义主要内容</div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.65;margin-bottom:12px;">${escHtml(lec.summary)}</div>
+    <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">配套视频位置</div>
+    <div style="font-size:12px;color:var(--text-2);background:var(--bg);border-radius:8px;padding:8px 10px;word-break:break-all;margin-bottom:16px;">${escHtml(lec.video)}</div>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-sm" onclick="closeModal()">关闭</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-tonal" id="btn-lesson-done">我听完了（打卡）</button>
+        ${hasPractice ? `<button class="btn btn-sm btn-primary" id="btn-lesson-drill">去做课后 ${link.practiceQIds.length} 题</button>` : ''}
+      </div>
+    </div>`);
+  document.getElementById('btn-copy-pdf').addEventListener('click', () => copyTextWithToast(lec.pdf, '讲义路径'));
+  document.getElementById('btn-lesson-done').addEventListener('click', () => {
+    if (ctx.eventId) {
+      const ev = state.events.find(e => e.id === ctx.eventId);
+      if (ev) { ev.done = true; ev.updatedAt = Date.now(); }
+    }
+    recordStudyLog({ type: 'lesson', eventId: ctx.eventId || '', module: lec.module, kp: lec.kp, lessonId: lec.id, title: lec.lesson, minutes: lec.estMin || 45 });
+    saveState(); renderCalendar(); closeModal(); toast(`已打卡听课：${lec.lesson}`);
+  });
+  document.getElementById('btn-lesson-drill')?.addEventListener('click', () => {
+    closeModal();
+    launchTaskLink({ type: 'drill', qIds: link.practiceQIds, label: link.practiceLabel || `${lec.lesson} 配套练习`, mode: 'exam' }, ctx);
+  });
+}
+
+function openEssayTaskModal(link, ctx = {}) {
+  let remain = (link.durationMin || 40) * 60, running = false, handle = null;
+  openModal(`<div class="card-title" style="margin-bottom:6px;">综应手写任务 · ${escHtml(link.part || '案例分析')}</div>
+    <div style="display:flex;align-items:center;gap:10px;margin:10px 0 12px;">
+      <span class="timer-pill" id="es-clock">${fmtDur(remain)}</span>
+      <button class="btn btn-sm btn-primary" id="es-start">开始 ${link.durationMin || 40}m 计时</button>
+      <span class="tag tag-purple">${escHtml(link.pages || '见题卷')}</span>
+    </div>
+    <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">原题 PDF 目录位置</div>
+    <div class="path-copy-box" style="margin-bottom:12px;">
+      <span>${escHtml(link.pdf || '见 02_综应中学/整卷真题与模考/')}</span>
+      <button class="btn btn-xs btn-tonal" id="btn-copy-es">复制路径</button>
+    </div>
+    <div style="font-size:12.5px;color:var(--text-2);margin-bottom:14px;">写完后将拍照或 Goodnotes 导出 PDF 放到 <code>02_学习资料/综应/</code> 对应板块，交给答疑辅导老师估分。</div>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-sm" id="es-close">关闭</button>
+      <button class="btn btn-sm btn-primary" id="es-done">手写完成（打卡）</button>
+    </div>`);
+  document.getElementById('btn-copy-es').addEventListener('click', () => copyTextWithToast(link.pdf, 'PDF路径'));
+  document.getElementById('es-close').addEventListener('click', () => { clearInterval(handle); closeModal(); });
+  document.getElementById('es-start').addEventListener('click', e => {
+    running = !running; e.target.textContent = running ? '暂停计时' : '继续计时';
+    clearInterval(handle);
+    if (running) handle = setInterval(() => {
+      if (remain > 0) remain -= 1;
+      const el = document.getElementById('es-clock');
+      if (el) el.textContent = fmtDur(remain); else clearInterval(handle);
+    }, 1000);
+  });
+  document.getElementById('es-done').addEventListener('click', () => {
+    clearInterval(handle);
+    if (ctx.eventId) {
+      const ev = state.events.find(e => e.id === ctx.eventId);
+      if (ev) { ev.done = true; ev.updatedAt = Date.now(); }
+    }
+    recordStudyLog({ type: 'essay', eventId: ctx.eventId || '', module: '综应中学', kp: link.part || '案例分析', paperId: link.paperId || '', minutes: link.durationMin || 40 });
+    saveState(); renderCalendar(); closeModal(); toast('已打卡综应手写任务');
+  });
+}
+
+function renderSecretaryReport() {
+  const el = document.getElementById('secretary-report-card');
+  if (!el) return;
+  if (!latestSecretaryReport) {
+    if (cloudCfg.token && cloudCfg.mode === 'repo') {
+      el.style.display = 'block';
+      el.innerHTML = `<div class="report-banner-top">
+        <div class="report-banner-title"><span>每日学习小秘</span><span class="tag tag-blue">00:35 自动运行</span></div>
+        <span style="font-size:12px;color:var(--text-2);">已接入云端自动复盘，明早将在此展示首份日报与日历微调</span>
+      </div>`;
+    } else {
+      el.style.display = 'none';
+    }
+    return;
+  }
+  const rep = latestSecretaryReport;
+  const hasAdj = Array.isArray(rep.adjustments) && rep.adjustments.length > 0;
+  const canUndo = hasAdj && !rep.undone && Array.isArray(rep.undoSnapshot) && rep.undoSnapshot.length > 0;
+  el.style.display = 'block';
+  el.innerHTML = `<div class="report-banner-top">
+      <div class="report-banner-title">
+        <span>学习小秘日报 · ${escHtml(rep.date)}</span>
+        ${rep.polishedByAI ? '<span class="tag tag-purple">DeepSeek 润色</span>' : '<span class="tag tag-blue">自动生成</span>'}
+        ${hasAdj ? `<span class="tag tag-amber">已调整 ${rep.adjustments.length} 项日程</span>` : ''}
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        ${canUndo ? '<button class="btn btn-xs btn-danger" id="btn-undo-sec">一键撤销调整</button>' : (rep.undone ? '<span class="tag">已撤销调整</span>' : '')}
+      </div>
+    </div>
+    <div class="report-banner-body">${escHtml(rep.summaryText)}</div>`;
+  document.getElementById('btn-undo-sec')?.addEventListener('click', () => {
+    if (!confirm('确认撤销小秘昨晚的日历调整，恢复原日程吗？')) return;
+    const nowTs = Date.now();
+    (rep.undoSnapshot || []).forEach(snap => {
+      const idx = state.events.findIndex(e => e.id === snap.id);
+      const restored = { ...snap, updatedAt: nowTs };
+      if (idx >= 0) state.events[idx] = restored; else state.events.push(restored);
+    });
+    rep.undone = true;
+    saveState();
+    renderCalendar();
+    toast('已撤销小秘调整并恢复原日程');
+  });
+}
+
 function renderTodayCard() {
+  renderSecretaryReport();
   const todayObj = { dt: TODAY, iso: TODAY_ISO, weekKey: INITIAL_WEEK_KEY, day: (TODAY.getDay() + 6) % 7, dow: DOW_NAMES[(TODAY.getDay() + 6) % 7], parity: getParityForDate(TODAY) };
   const userEvs = (state.events || []).filter(e => !e._deleted && (e.weekKey || INITIAL_WEEK_KEY) === todayObj.weekKey && e.day === todayObj.day).sort((a,b) => timeToMin(a.start) - timeToMin(b.start));
   const todos = getTodosForDayObj(todayObj);
   const items = [
-    ...userEvs.map(e => ({ kind:'ev', id:e.id, text:`${e.start}–${e.end} ${e.title}`, done:e.done, tag:e.cat==='essay'?'综应':e.cat==='health'?'运动':'职测' })),
-    ...todos.map(t => ({ kind:'td', id:t.id, text:t.text, done:t.done, tag:'待办' }))
+    ...userEvs.map(e => ({ kind:'ev', id:e.id, text:`${e.start}–${e.end} ${e.title}`, done:e.done, tag:e.cat==='essay'?'综应':e.cat==='health'?'运动':'职测', link:e.link || null, score:e.scoreSummary || '' })),
+    ...todos.map(t => ({ kind:'td', id:t.id, text:t.text, done:t.done, tag:'待办', link:t.link || null, score:'' }))
   ];
   const core = items.slice(0, 3);
   const extraCount = Math.max(0, items.length - 3);
@@ -483,12 +679,16 @@ function renderTodayCard() {
       </div>
       <div style="font-size:12px;color:var(--text-2);">保护午休与22:00后休息</div>
     </div>
-    ${core.length ? `<div class="today-tasks">${core.map(it => `
+    ${core.length ? `<div class="today-tasks">${core.map((it, idx) => `
       <div class="today-task-item ${it.done?'done':''}" data-tkind="${it.kind}" data-tid="${it.id}">
         <span class="mini-box">${it.done?'✓':''}</span>
         <div style="flex:1;min-width:0;">
           <div style="font-size:13.5px;font-weight:600;line-height:1.4;">${escHtml(it.text)}</div>
-          <span class="tag" style="margin-top:4px;">${it.tag}</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;">
+            <span class="tag">${it.tag}</span>
+            ${it.score ? `<span class="tag tag-green">${escHtml(it.score)}</span>` : ''}
+            ${it.link ? `<button class="task-launch-btn" data-tlaunch="${idx}">${escHtml(getLinkBtnLabel(it.link))} →</button>` : ''}
+          </div>
         </div>
       </div>`).join('')}</div>` : '<div style="font-size:13px;color:var(--text-2);">今天没有固定学习任务，可自由安排或休息。</div>'}
     <div class="today-meta">
@@ -498,6 +698,11 @@ function renderTodayCard() {
   box.querySelectorAll('.today-task-item').forEach(el => el.addEventListener('click', () => {
     if (el.dataset.tkind === 'ev') toggleStudyEvent(el.dataset.tid);
     else toggleDailyTodo(el.dataset.tid);
+  }));
+  box.querySelectorAll('[data-tlaunch]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const it = core[Number(btn.dataset.tlaunch)];
+    if (it && it.link) launchTaskLink(it.link, it.kind === 'ev' ? { eventId: it.id } : { todoId: it.id });
   }));
 }
 
@@ -523,7 +728,10 @@ function renderCalendar() {
     alldayHtml += `<div class="cal-allday-cell">
       ${dayTodos.map(t => `<div class="cal-check-chip ${t.done?'done':''}" data-todo="${t.id}">
         <span class="mini-box">${t.done?'✓':''}</span>
-        <span style="flex:1;word-break:break-word;">${escHtml(t.text)}</span>
+        <div style="flex:1;min-width:0;">
+          <div style="word-break:break-word;">${escHtml(t.text)}</div>
+          ${t.link ? `<button class="ev-launch-pill" style="color:var(--blue);border-color:#aecbfa;" data-tdlaunch="${t.id}">${escHtml(getLinkBtnLabel(t.link))} →</button>` : ''}
+        </div>
       </div>`).join('')}
       <button class="add-day-todo" data-addidx="${idx}">+ 待办</button>
     </div>`;
@@ -531,6 +739,11 @@ function renderCalendar() {
   const alldayRow = document.getElementById('cal-allday-row');
   alldayRow.innerHTML = alldayHtml;
   alldayRow.querySelectorAll('.cal-check-chip').forEach(el => el.addEventListener('click', () => toggleDailyTodo(el.dataset.todo)));
+  alldayRow.querySelectorAll('[data-tdlaunch]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const td = (state.dailyTodos || []).find(t => t.id === btn.dataset.tdlaunch);
+    if (td && td.link) launchTaskLink(td.link, { todoId: td.id });
+  }));
   alldayRow.querySelectorAll('.add-day-todo').forEach(btn => btn.addEventListener('click', () => openAddTodoModal(days[Number(btn.dataset.addidx)])));
 
   const startBase = 6 * 60, topOffset = 8, pxPerHour = 44;
@@ -557,6 +770,8 @@ function renderCalendar() {
         <div class="ev-body" data-evdetail="${e.id}">
           <div class="ev-time">${e.start}–${e.end}</div>
           <div class="ev-title">${escHtml(e.title)}</div>
+          ${e.scoreSummary ? `<div class="ev-score-badge">${escHtml(e.scoreSummary)}</div>` : ''}
+          ${e.link ? `<button class="ev-launch-pill" data-evlaunch="${e.id}">${escHtml(getLinkBtnLabel(e.link))} →</button>` : ''}
         </div>
       </div>`;
     }).join('');
@@ -566,6 +781,11 @@ function renderCalendar() {
   body.innerHTML = timesHtml + colsHtml;
   body.querySelectorAll('[data-evcheck]').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation(); toggleStudyEvent(btn.dataset.evcheck);
+  }));
+  body.querySelectorAll('[data-evlaunch]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const ev = (state.events || []).find(x => x.id === btn.dataset.evlaunch);
+    if (ev && ev.link) launchTaskLink(ev.link, { eventId: ev.id });
   }));
   body.querySelectorAll('[data-evdetail]').forEach(el => el.addEventListener('click', () => openEventDetailModal(el.dataset.evdetail)));
 }
@@ -585,7 +805,8 @@ function toggleDailyTodo(id) {
 function openEventDetailModal(id) {
   const ev = (state.events || []).find(e => e.id === id); if (!ev) return;
   openModal(`<div class="card-title" style="margin-bottom:8px;">${escHtml(ev.title)}</div>
-    <div style="font-size:13px;color:var(--text-2);margin-bottom:14px;">${DOW_NAMES[ev.day]} ${ev.start}–${ev.end} · 状态：${ev.done?'已完成':'待完成'}</div>
+    <div style="font-size:13px;color:var(--text-2);margin-bottom:12px;">${DOW_NAMES[ev.day]} ${ev.start}–${ev.end} · 状态：${ev.done?'已完成':'待完成'}${ev.scoreSummary ? ` · 成绩：${escHtml(ev.scoreSummary)}` : ''}</div>
+    ${ev.link ? `<div style="margin-bottom:14px;"><button class="btn btn-primary" id="ed-launch" style="width:100%;">${escHtml(getLinkBtnLabel(ev.link))} →</button></div>` : ''}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
       <div class="form-row"><label>开始时间</label><input class="form-input" id="ed-start" type="time" value="${ev.start}"></div>
       <div class="form-row"><label>结束时间</label><input class="form-input" id="ed-end" type="time" value="${ev.end}"></div>
@@ -599,6 +820,7 @@ function openEventDetailModal(id) {
         <button class="btn btn-sm btn-primary" id="ed-save">保存修改</button>
       </div>
     </div>`);
+  document.getElementById('ed-launch')?.addEventListener('click', () => { closeModal(); launchTaskLink(ev.link, { eventId: ev.id }); });
   document.getElementById('ed-toggle').addEventListener('click', () => { toggleStudyEvent(id); closeModal(); });
   document.getElementById('ed-del').addEventListener('click', () => { ev._deleted = true; ev.updatedAt = Date.now(); saveState(); renderCalendar(); closeModal(); toast('已删除日程'); });
   document.getElementById('ed-save').addEventListener('click', () => {
@@ -1418,6 +1640,25 @@ document.getElementById('btn-sess-submit').addEventListener('click', async () =>
   sess.endedAt = Date.now();
   sess.updatedAt = Date.now();
   if (state.practice.activeSessionId === sess.id) state.practice.activeSessionId = null;
+
+  // V9: Auto-check linked calendar event/todo and record studyLog
+  const scoreTxt = `${correct}/${sess.total} · ${fmtDur(sess.totalSec)}`;
+  if (sess.scope?.linkedEventId) {
+    const ev = (state.events || []).find(e => e.id === sess.scope.linkedEventId);
+    if (ev) { ev.done = true; ev.scoreSummary = scoreTxt; ev.updatedAt = Date.now(); }
+  }
+  if (sess.scope?.linkedTodoId) {
+    const td = (state.dailyTodos || []).find(t => t.id === sess.scope.linkedTodoId);
+    if (td) { td.done = true; td.updatedAt = Date.now(); }
+  }
+  const firstQ = allMap.get(sess.qIds[0]);
+  recordStudyLog({
+    type: 'drill', eventId: sess.scope?.linkedEventId || '',
+    module: firstQ?.module || '职测', kp: firstQ?.kp || '',
+    sessionId: sess.id, title: sess.title,
+    minutes: Math.max(1, Math.round((sess.totalSec || 0) / 60))
+  });
+
   recomputeQStats(state);
   saveState();
   document.getElementById('btn-sess-submit').style.display = 'none';
@@ -1943,10 +2184,11 @@ function updateCloudBtn(txt) {
 
 function getSyncStatePayload() {
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
     updatedAt: state.updatedAt || Date.now(),
     showWork: state.showWork, targetDate: state.targetDate, targetName: state.targetName,
-    events: state.events, dailyTodos: state.dailyTodos, cards: state.cards,
+    events: state.events, dailyTodos: state.dailyTodos, studyLog: state.studyLog || [],
+    cards: state.cards,
     customQuestions: state.customQuestions || [],
     unsealedPapers: state.unsealedPapers || [],
     reviewedToday: state.reviewedToday, reviewedDate: state.reviewedDate,
@@ -1998,8 +2240,88 @@ async function ghPutJson(repoPath, obj, msg) {
   if (!res.ok) throw new Error(`写入 ${repoPath} 失败 (${res.status})`);
 }
 
+async function ghGetWithMeta(repoPath, useEtag = false) {
+  const headers = { 'Authorization': 'Bearer ' + cloudCfg.token, 'Accept': 'application/vnd.github+json' };
+  if (useEtag && etagCache[repoPath]) headers['If-None-Match'] = etagCache[repoPath];
+  const res = await fetch(`https://api.github.com/repos/${cloudCfg.repo}/contents/${repoPath}`, { headers, cache: 'no-store' });
+  if (res.status === 304) return { notModified: true };
+  if (res.status === 404) return { missing: true, sha: null, content: null };
+  if (!res.ok) throw new Error(`读取 ${repoPath} 失败 (${res.status})`);
+  const etag = res.headers.get('etag');
+  if (etag) etagCache[repoPath] = etag;
+  const d = await res.json();
+  let text = '';
+  if (d.content) {
+    const bin = atob(d.content.replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    text = new TextDecoder().decode(bytes);
+  }
+  return { notModified: false, missing: false, sha: d.sha || null, text };
+}
+
+async function ghPutJsonSafe(repoPath, mergeFn, msg, attempt = 0) {
+  const cur = await ghGetWithMeta(repoPath, false);
+  const remoteObj = (!cur.missing && cur.text) ? JSON.parse(cur.text) : null;
+  const finalObj = mergeFn(remoteObj);
+  const body = { message: msg, content: b64EncodeUnicode(JSON.stringify(finalObj)) };
+  if (cur.sha) body.sha = cur.sha;
+  const res = await fetch(`https://api.github.com/repos/${cloudCfg.repo}/contents/${repoPath}`, {
+    method: 'PUT',
+    headers: { 'Authorization': 'Bearer ' + cloudCfg.token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (res.status === 409 && attempt < 2) {
+    return ghPutJsonSafe(repoPath, mergeFn, msg, attempt + 1);
+  }
+  if (!res.ok) throw new Error(`写入 ${repoPath} 失败 (${res.status})`);
+  return finalObj;
+}
+
+function mergePlanFilesIntoState(plans = []) {
+  let changed = false;
+  plans.forEach(p => {
+    (p.events || []).forEach(pe => {
+      const idx = state.events.findIndex(e => e.id === pe.id);
+      if (idx < 0) {
+        state.events.push({ ...pe, updatedAt: pe.updatedAt || 1 });
+        changed = true;
+      } else {
+        // Attach link metadata from plan without overwriting user done/reschedule
+        if (pe.link && !state.events[idx].link) { state.events[idx].link = pe.link; changed = true; }
+        if (pe.priority && !state.events[idx].priority) { state.events[idx].priority = pe.priority; changed = true; }
+        if ((state.events[idx].updatedAt || 0) <= 1 && pe.title && state.events[idx].title !== pe.title) {
+          state.events[idx].title = pe.title; changed = true;
+        }
+      }
+    });
+    (p.dailyTodos || []).forEach(pt => {
+      const idx = state.dailyTodos.findIndex(t => t.id === pt.id);
+      if (idx < 0) {
+        state.dailyTodos.push({ ...pt, updatedAt: pt.updatedAt || 1 });
+        changed = true;
+      } else if (pt.link && !state.dailyTodos[idx].link) {
+        state.dailyTodos[idx].link = pt.link; changed = true;
+      }
+    });
+  });
+  if (changed) saveState(true);
+}
+
+async function fetchLatestReport(useEtag = false) {
+  if (!cloudCfg.token || cloudCfg.mode !== 'repo' || !cloudCfg.repo) return false;
+  try {
+    const res = await ghGetWithMeta('sync/reports/latest.json', useEtag);
+    if (res.notModified || res.missing || !res.text) return false;
+    const rep = JSON.parse(res.text);
+    const isNew = !latestSecretaryReport || latestSecretaryReport.id !== rep.id || latestSecretaryReport.generatedAt !== rep.generatedAt;
+    latestSecretaryReport = rep;
+    renderSecretaryReport();
+    return isNew;
+  } catch { return false; }
+}
+
 async function loadPrivateBank(force = false) {
-  // Load cached bank first for instant offline startup
   if (!force) {
     try {
       const cached = JSON.parse(localStorage.getItem(BANK_CACHE_KEY) || 'null');
@@ -2007,6 +2329,8 @@ async function loadPrivateBank(force = false) {
         privateManifest = cached.manifest;
         privateQuestions = cached.questions || [];
         privateZongying = cached.zongying || [];
+        privateLessons = cached.lessons || [];
+        if (cached.plans) mergePlanFilesIntoState(cached.plans);
         recomputeQStats(state);
       }
     } catch {}
@@ -2016,7 +2340,7 @@ async function loadPrivateBank(force = false) {
     const mRaw = await ghGetRaw('manifest.json');
     if (!mRaw) return;
     const manifest = JSON.parse(mRaw);
-    if (!force && privateManifest && privateManifest.version === manifest.version && privateQuestions.length > 0) return;
+    if (!force && privateManifest && privateManifest.version === manifest.version && privateQuestions.length > 0 && privateLessons.length > 0) return;
     const allQs = [];
     for (const p of (manifest.papers || [])) {
       const pRaw = await ghGetRaw(p.file);
@@ -2024,18 +2348,29 @@ async function loadPrivateBank(force = false) {
       const qs = JSON.parse(pRaw);
       qs.forEach(q => allQs.push({ ...q, paper: p.id, source: q.source || p.name, year: q.year || p.year, sealed: !!p.sealed }));
     }
-    let zy = [];
+    let zy = [], lessons = [], plans = [];
     if (manifest.zongyingFile) {
       const zRaw = await ghGetRaw(manifest.zongyingFile);
       if (zRaw) zy = JSON.parse(zRaw);
     }
+    if (manifest.lessonsFile) {
+      const lRaw = await ghGetRaw(manifest.lessonsFile);
+      if (lRaw) lessons = JSON.parse(lRaw);
+    }
+    for (const wk of (manifest.planWeeks || [])) {
+      const plRaw = await ghGetRaw(`plan/week-${wk}.json`);
+      if (plRaw) plans.push(JSON.parse(plRaw));
+    }
     privateManifest = manifest;
     privateQuestions = allQs;
     privateZongying = zy;
-    try { localStorage.setItem(BANK_CACHE_KEY, JSON.stringify({ manifest, questions: allQs, zongying: zy })); } catch {}
+    privateLessons = lessons;
+    mergePlanFilesIntoState(plans);
+    try { localStorage.setItem(BANK_CACHE_KEY, JSON.stringify({ manifest, questions: allQs, zongying: zy, lessons, plans })); } catch {}
     recomputeQStats(state);
+    renderCalendar();
     renderPracticeHome();
-    if (force) toast(`已同步私有题库：${allQs.length} 道职测题`);
+    if (force) toast(`已同步私有题库：${allQs.length} 题 · ${lessons.length} 节课程`);
   } catch (e) {
     if (force) toast('私有题库拉取失败：' + e.message);
   }
@@ -2075,13 +2410,21 @@ async function cloudPush(silent = true) {
   cloudBusy = true; updateCloudBtn('同步中…');
   try {
     if (cloudCfg.mode === 'repo') {
-      await ghPutJson('sync/state.json', getSyncStatePayload(), `Sync state ${new Date().toISOString()}`);
+      // V9 safe push: fetch latest remote -> per-item merge -> PUT with sha (retry on 409)
+      const mergedPayload = await ghPutJsonSafe('sync/state.json', remote => {
+        if (remote) {
+          state = mergeStates(state, remote);
+          saveState(true);
+        }
+        return getSyncStatePayload();
+      }, `Sync state ${new Date().toISOString()}`);
+      if (mergedPayload) renderCalendar();
       await ghPutJson('sync/drafts.json', getTrimmedDrafts(), `Sync drafts ${new Date().toISOString()}`);
     } else {
       await gistPush();
     }
     cloudCfg.lastSync = Date.now(); saveCloudCfg();
-    if (!silent) toast('已同步到私有云端');
+    if (!silent) toast('已合并并同步到私有云端');
   } catch (e) {
     updateCloudBtn('同步失败'); if (!silent) toast('同步失败：' + e.message);
   } finally { cloudBusy = false; }
@@ -2217,7 +2560,33 @@ document.getElementById('btn-backup').addEventListener('click', () => {
   document.getElementById('bk-reset').addEventListener('click', () => { if (confirm('确定恢复初始预设数据吗？')) { localStorage.removeItem(STORE_KEY); location.reload(); } });
 });
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloudCfg.token) cloudPull(false); });
+async function pollCloudUpdates() {
+  if (!cloudCfg.token || cloudCfg.mode !== 'repo' || cloudBusy) return;
+  try {
+    const repUpdated = await fetchLatestReport(true);
+    const stRes = await ghGetWithMeta('sync/state.json', true);
+    if (!stRes.notModified && !stRes.missing && stRes.text) {
+      const remote = JSON.parse(stRes.text);
+      if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
+        state = mergeStates(state, remote);
+        saveState(true);
+        updateCountdown(); renderCalendar();
+        if (document.getElementById('view-history').classList.contains('active')) renderHistory();
+        if (document.getElementById('view-mistakes').classList.contains('active')) renderMistakes();
+        toast(repUpdated ? '学习小秘已生成日报并更新日程' : '已自动同步最新日程与进度');
+        return;
+      }
+    }
+    if (repUpdated) toast('学习小秘已送达最新日报');
+  } catch {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cloudCfg.token) pollCloudUpdates();
+});
+setInterval(() => {
+  if (document.visibilityState === 'visible' && cloudCfg.token && !curSessionId) pollCloudUpdates();
+}, 180000);
 
 /* =========================================================
    13. BOOTSTRAP
@@ -2239,7 +2608,10 @@ async function bootstrap() {
   updateCloudBtn();
   renderCalendar();
   await loadPrivateBank(false);
-  if (cloudCfg.token) cloudPull(false);
+  if (cloudCfg.token) {
+    await fetchLatestReport(false);
+    await cloudPull(false);
+  }
 }
 
 bootstrap();

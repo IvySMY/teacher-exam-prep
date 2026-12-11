@@ -669,3 +669,36 @@ body.draft-on.draft-pen-only .card-draft-canvas { pointer-events: none; }
   .phase-card { grid-template-columns: 1fr; gap: 6px; }
   .toast { bottom: 80px; }
 }
+
+/* ==================== 8. V9: SECRETARY REPORT & TASK DIRECT LAUNCH ==================== */
+.report-banner {
+  background: linear-gradient(180deg, #f5f9ff 0%, #ffffff 100%);
+  border: 1px solid #c6dafc; border-radius: var(--radius-md);
+  padding: 13px 16px; margin-bottom: 12px; box-shadow: var(--shadow-1);
+}
+.report-banner-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.report-banner-title { font-size: 14.5px; font-weight: 700; color: var(--blue); display: flex; align-items: center; gap: 8px; }
+.report-banner-body { margin-top: 8px; font-size: 13.5px; line-height: 1.65; color: var(--text); white-space: pre-wrap; }
+.report-banner-adj { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--text-2); }
+
+.task-launch-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: var(--radius-pill);
+  border: 1px solid #aecbfa; background: #fff; color: var(--blue);
+  font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: background .12s;
+}
+.task-launch-btn:hover { background: var(--surface-blue); }
+.ev-launch-pill {
+  margin-top: 3px; align-self: flex-start;
+  padding: 1px 7px; border-radius: var(--radius-pill);
+  border: 1px solid currentColor; background: rgba(255,255,255,0.85);
+  color: inherit; font-family: inherit; font-size: 10.5px; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+}
+.ev-score-badge { font-size: 10px; font-weight: 700; color: var(--green); margin-top: 2px; }
+.path-copy-box {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; font-size: 12.5px; line-height: 1.5; word-break: break-all;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+}
