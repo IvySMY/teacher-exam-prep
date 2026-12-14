@@ -702,3 +702,14 @@ body.draft-on.draft-pen-only .card-draft-canvas { pointer-events: none; }
   padding: 10px 12px; font-size: 12.5px; line-height: 1.5; word-break: break-all;
   display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
 }
+
+.lesson-pdf {
+  padding: 14px; margin-bottom: 14px; border-radius: 12px;
+  background: var(--bg); font-size: 13px; color: var(--text-2); line-height: 1.6;
+}
+.lesson-pdf [hidden] { display: none; }
+.pdf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pdf-actions a { text-decoration: none; min-height: 42px; }
+.lesson-pdf button { margin-top: 8px; }
+.today-task-item button.mini-box { padding: 0; cursor: pointer; position: relative; }
+.today-task-item button.mini-box::before { content: ""; position: absolute; inset: -8px; }

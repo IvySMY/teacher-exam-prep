@@ -473,7 +473,7 @@ function getLinkBtnLabel(link) {
   if (!link) return '';
   if (link.type === 'drill') return `开始这 ${(link.qIds || []).length || 5} 题`;
   if (link.type === 'paper') return '进入整卷';
-  if (link.type === 'lesson') return '查看讲义';
+  if (link.type === 'lesson') return lessonHasPdf(link) ? '打开讲义' : '查看讲义';
   if (link.type === 'essay') return '开始手写';
   if (link.type === 'memo') return '去背卡';
   return '去完成';
@@ -528,6 +528,84 @@ function launchTaskLink(link, ctx = {}) {
   }
 }
 
+// Use the existing repository credential only in the GitHub request.
+// The reader and download link receive a temporary PDF blob, never a token.
+function lessonHasPdf(link) {
+  return link?.type === 'lesson' && privateLessons.some(l => l.id === link.lessonId && l.pdfAsset);
+}
+
+let lessonBlobUrl = '';
+async function openPrivatePdf(lec, panel) {
+  const { path, page, sha256 } = lec.pdfAsset;
+  const status = panel.querySelector('[role="status"]');
+  const actions = panel.querySelector('.pdf-actions');
+  const retry = panel.querySelector('button');
+  const { repo, token, mode } = cloudCfg;
+  if (mode !== 'repo' || !token || !repo) {
+    status.textContent = '请先在这台设备的「私有同步」中连接题库仓库，再打开讲义。';
+    return;
+  }
+  retry.hidden = true;
+  status.textContent = '正在读取私有讲义…';
+  // Reserve a tab inside the tap gesture, before Safari loses user activation.
+  let tab;
+  try {
+    tab = window.open('about:blank', '_blank');
+    if (tab) {
+      tab.opener = null;
+      tab.document.title = lec.lesson;
+      tab.document.body.textContent = status.textContent;
+    }
+  } catch { tab?.close(); tab = null; }
+  const ctl = new AbortController();
+  const timeout = setTimeout(() => ctl.abort(), 25000);
+  let problem = '讲义暂时无法加载，请检查网络后重试。';
+  try {
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^assets\/(?:[\w-]+\/)*[\w-]+\.pdf$/i.test(path) ||
+        !Number.isInteger(page) || page < 1 || !/^[a-f0-9]{64}$/.test(sha256)) {
+      problem = '讲义目录有误，请先在「私有同步」中立即拉取。';
+      throw new Error();
+    }
+    const res = await fetch('https://api.github.com/repos/' + repo + '/contents/' + path, {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw+json' },
+      cache: 'no-store', redirect: 'error', signal: ctl.signal
+    });
+    if (!res.ok) {
+      if ([401, 403, 404].includes(res.status)) problem = '未能读取私有讲义，请检查「私有同步」的仓库与读取权限。';
+      throw new Error();
+    }
+    const bytes = await res.arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    if (String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 5))) !== '%PDF-' ||
+        Array.from(digest, x => x.toString(16).padStart(2, '0')).join('') !== sha256) {
+      problem = '讲义文件与目录不一致，请在「私有同步」中立即拉取后重试。';
+      throw new Error();
+    }
+    if (token !== cloudCfg.token || repo !== cloudCfg.repo || !panel.isConnected || !modal.classList.contains('open')) {
+      tab?.close();
+      return;
+    }
+    if (lessonBlobUrl) URL.revokeObjectURL(lessonBlobUrl);
+    lessonBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const reader = panel.querySelector('[data-pdf-open]');
+    reader.href = lessonBlobUrl + '#page=' + page;
+    const download = panel.querySelector('[download]');
+    download.href = lessonBlobUrl;
+    download.download = lec.pdf?.split('/').pop() || '讲义.pdf';
+    actions.hidden = false;
+    status.textContent = '本次从第 ' + page + ' 页开始。若浏览器未跳页，请手动翻到该页。';
+    if (tab && !tab.closed) {
+      try { tab.location.replace(reader.href); } catch { tab.close(); }
+    }
+  } catch {
+    tab?.close();
+    status.textContent = problem;
+    retry.hidden = false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function openLessonModal(link, ctx = {}) {
   const lec = privateLessons.find(l => l.id === link.lessonId);
   if (!lec) {
@@ -543,30 +621,42 @@ function openLessonModal(link, ctx = {}) {
       <span class="tag">${escHtml(lec.teacher)}</span>
       <span class="tag">${escHtml(lec.pages)}</span>
     </div>
-    <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">讲义目录位置（在 iPad「文件」App 或 Goodnotes 打开）</div>
+    ${lec.pdfAsset ? `<div class="lesson-pdf">
+      <div role="status" aria-live="polite"></div>
+      <div class="pdf-actions" hidden>
+        <a class="btn btn-primary" data-pdf-open target="_blank" rel="noopener noreferrer">打开讲义 PDF</a>
+        <a class="btn btn-tonal" download>下载 PDF</a>
+      </div>
+      <button type="button" class="btn btn-sm btn-tonal" hidden>重新读取</button>
+    </div>` : `<div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">讲义目录位置（在 iPad「文件」App 或 Goodnotes 打开）</div>
     <div class="path-copy-box" style="margin-bottom:12px;">
       <span>${escHtml(lec.pdf || '未登记路径')}</span>
       <button class="btn btn-xs btn-tonal" id="btn-copy-pdf">复制路径</button>
-    </div>
+    </div>`}
     <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">讲义主要内容</div>
     <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.65;margin-bottom:12px;">${escHtml(lec.summary)}</div>
-    <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">配套视频位置</div>
+    <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">${lec.pdfAsset ? '需要帮助时' : '配套视频位置'}</div>
     <div style="font-size:12px;color:var(--text-2);background:var(--bg);border-radius:8px;padding:8px 10px;word-break:break-all;margin-bottom:16px;">${escHtml(lec.video)}</div>
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <button class="btn btn-sm" onclick="closeModal()">关闭</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-sm btn-tonal" id="btn-lesson-done">我听完了（打卡）</button>
+        <button class="btn btn-sm btn-tonal" id="btn-lesson-done">${lec.pdfAsset ? '学完打卡' : '我听完了（打卡）'}</button>
         ${hasPractice ? `<button class="btn btn-sm btn-primary" id="btn-lesson-drill">去做课后 ${link.practiceQIds.length} 题</button>` : ''}
       </div>
     </div>`);
-  document.getElementById('btn-copy-pdf').addEventListener('click', () => copyTextWithToast(lec.pdf, '讲义路径'));
+  if (lec.pdfAsset) {
+    const panel = modalBody.querySelector('.lesson-pdf');
+    panel.querySelector('button').addEventListener('click', () => openPrivatePdf(lec, panel));
+    openPrivatePdf(lec, panel);
+  }
+  document.getElementById('btn-copy-pdf')?.addEventListener('click', () => copyTextWithToast(lec.pdf, '讲义路径'));
   document.getElementById('btn-lesson-done').addEventListener('click', () => {
     if (ctx.eventId) {
       const ev = state.events.find(e => e.id === ctx.eventId);
       if (ev) { ev.done = true; ev.updatedAt = Date.now(); }
     }
     recordStudyLog({ type: 'lesson', eventId: ctx.eventId || '', module: lec.module, kp: lec.kp, lessonId: lec.id, title: lec.lesson, minutes: lec.estMin || 45 });
-    saveState(); renderCalendar(); closeModal(); toast(`已打卡听课：${lec.lesson}`);
+    saveState(); renderCalendar(); closeModal(); toast(`已打卡：${lec.lesson}`);
   });
   document.getElementById('btn-lesson-drill')?.addEventListener('click', () => {
     closeModal();
@@ -681,7 +771,9 @@ function renderTodayCard() {
     </div>
     ${core.length ? `<div class="today-tasks">${core.map((it, idx) => `
       <div class="today-task-item ${it.done?'done':''}" data-tkind="${it.kind}" data-tid="${it.id}">
-        <span class="mini-box">${it.done?'✓':''}</span>
+        ${lessonHasPdf(it.link)
+          ? `<button class="mini-box" aria-label="标记完成" aria-pressed="${!!it.done}">${it.done?'✓':''}</button>`
+          : `<span class="mini-box">${it.done?'✓':''}</span>`}
         <div style="flex:1;min-width:0;">
           <div style="font-size:13.5px;font-weight:600;line-height:1.4;">${escHtml(it.text)}</div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;">
@@ -695,7 +787,11 @@ function renderTodayCard() {
       ${extraCount ? `<span>其余可选/待办：${extraCount} 项（见下方日程表）</span>` : ''}
       <span>自由缓冲：午休与晚间 22:00 后默认留白</span>
     </div>`;
-  box.querySelectorAll('.today-task-item').forEach(el => el.addEventListener('click', () => {
+  box.querySelectorAll('.today-task-item').forEach((el, idx) => el.addEventListener('click', e => {
+    if (lessonHasPdf(core[idx].link) && !e.target.closest('.mini-box')) {
+      launchTaskLink(core[idx].link, core[idx].kind === 'ev' ? { eventId: core[idx].id } : { todoId: core[idx].id });
+      return;
+    }
     if (el.dataset.tkind === 'ev') toggleStudyEvent(el.dataset.tid);
     else toggleDailyTodo(el.dataset.tid);
   }));
@@ -2534,6 +2630,7 @@ document.getElementById('btn-cloud-sync').addEventListener('click', () => {
   syncRepoRow(); modeSel.addEventListener('change', syncRepoRow);
   document.getElementById('cs-save').addEventListener('click', async () => {
     const tk = document.getElementById('cs-token').value.trim();
+    if (lessonBlobUrl) { URL.revokeObjectURL(lessonBlobUrl); lessonBlobUrl = ''; }
     cloudCfg.mode = modeSel.value;
     cloudCfg.repo = document.getElementById('cs-repo').value.trim() || 'IvySMY/teacher-exam-prep-data';
     if (!tk) { cloudCfg.token = ''; cloudCfg.gistId = ''; saveCloudCfg(); closeModal(); toast('已关闭云同步'); return; }
