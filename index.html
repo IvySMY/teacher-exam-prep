@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Teacher Exam Prep">
 <title>Teacher Exam Prep · 教师编备考工作台</title>
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <div class="app-shell">
@@ -153,7 +153,8 @@
             </div>
             <div class="sess-title" id="sess-title">专项练习</div>
             <div class="sess-top-right">
-              <button class="btn btn-sm" id="btn-sess-draft" title="开启/关闭草稿">
+              <button class="btn btn-sm btn-tonal" id="btn-fold-material" hidden>收回材料</button>
+              <button class="btn btn-sm" id="btn-sess-draft" title="全屏手写">
                 <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                 <span>手写</span>
               </button>
@@ -169,12 +170,13 @@
             <button class="dt-btn" id="btn-eraser">橡皮</button>
             <button class="dt-btn" id="btn-undo-stroke">撤销</button>
             <button class="dt-btn" id="btn-redo-stroke">重做</button>
-            <button class="dt-btn" id="btn-clear-draft">清空所写区</button>
-            <button class="dt-btn active" id="btn-pen-only" title="开：Apple Pencil写字，手指正常滑动">仅笔写(手指滑动): 开</button>
+            <button class="dt-btn" id="btn-clear-draft">清空本区</button>
+            <button class="dt-btn active" id="btn-pen-only" title="切换手指书写或滑动">仅笔写(手指滑动): 开</button>
             <button class="dt-btn" id="btn-close-draft" style="background:var(--blue);border-color:var(--blue);">收起</button>
           </div>
 
           <div class="sess-feed" id="sess-feed"></div>
+          <canvas id="session-ink" aria-hidden="true" width="1" height="1"></canvas>
 
           <div class="sess-bottom-bar" id="sess-bottom-bar">
             <button class="btn btn-sm btn-tonal" id="btn-open-sheet">
@@ -297,6 +299,6 @@
 <div class="modal-backdrop" id="modal"><div class="modal-box" id="modal-body"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

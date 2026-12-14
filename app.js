@@ -474,6 +474,7 @@ function getLinkBtnLabel(link) {
   if (!link) return '';
   if (link.type === 'drill') return `开始这 ${(link.qIds || []).length || 5} 题`;
   if (link.type === 'paper') return '进入整卷';
+  if (link.type === 'miniLesson') return '打开讲练';
   if (link.type === 'lesson') return lessonHasPdf(link) ? '打开讲义' : '查看讲义';
   if (link.type === 'essay') return '开始手写';
   if (link.type === 'memo') return '去背卡';
@@ -492,7 +493,38 @@ function copyTextWithToast(txt, label = '路径') {
   });
 }
 
+function openMiniLesson(link, ctx) {
+  const task = state.dailyTodos.find(t => t.id === ctx.todoId);
+  openModal(`<div class="mini-lesson">
+    <span class="tag tag-blue">${escHtml(link.subtitle)}</span>
+    <h2>${escHtml(link.title)}</h2>
+    <p>${escHtml(link.intro)}</p>
+    ${(link.steps || []).map(step => `<section>
+      <b>${escHtml(step.label)}</b>
+      <p>${escHtml(step.question)}</p>
+      <details><summary>${escHtml(step.action || '核对思路')}</summary>
+        <p>${escHtml(step.explanation)}</p>
+      </details>
+    </section>`).join('')}
+    <div class="mini-footer">
+      <button class="btn btn-sm" id="leave-mini">关闭</button>
+      <button class="btn btn-sm btn-primary" id="finish-mini" ${task?.done ? 'disabled' : ''}>${task?.done ? '已完成' : '完成这节练习'}</button>
+    </div></div>`);
+  modalBody.scrollTop = 0;
+  modalBody.querySelector('#leave-mini').onclick = closeModal;
+  modalBody.querySelector('#finish-mini').onclick = () => {
+    const current = state.dailyTodos.find(t => t.id === ctx.todoId);
+    if (current && !current.done) {
+      current.done = true; current.updatedAt = Date.now();
+      recordStudyLog({type:'lesson', todoId:current.id, title:link.title, module:link.module, kp:link.kp});
+      saveState(); renderCalendar();
+    }
+    closeModal();
+  };
+}
+
 function launchTaskLink(link, ctx = {}) {
+  if (link?.type === "miniLesson") return openMiniLesson(link, ctx);
   if (!link) return;
   if (link.type === 'drill') {
     const allMap = new Map(getAllQuestions(true).map(q => [q.id, q]));
@@ -772,7 +804,7 @@ function renderTodayCard() {
     </div>
     ${core.length ? `<div class="today-tasks">${core.map((it, idx) => `
       <div class="today-task-item ${it.done?'done':''}" data-tkind="${it.kind}" data-tid="${it.id}">
-        ${lessonHasPdf(it.link)
+        ${lessonHasPdf(it.link) || it.link?.type === 'miniLesson'
           ? `<button class="mini-box" aria-label="标记完成" aria-pressed="${!!it.done}">${it.done?'✓':''}</button>`
           : `<span class="mini-box">${it.done?'✓':''}</span>`}
         <div style="flex:1;min-width:0;">
@@ -789,7 +821,7 @@ function renderTodayCard() {
       <span>自由缓冲：午休与晚间 22:00 后默认留白</span>
     </div>`;
   box.querySelectorAll('.today-task-item').forEach((el, idx) => el.addEventListener('click', e => {
-    if (lessonHasPdf(core[idx].link) && !e.target.closest('.mini-box')) {
+    if ((lessonHasPdf(core[idx].link) || core[idx].link?.type === 'miniLesson') && !e.target.closest('.mini-box')) {
       launchTaskLink(core[idx].link, core[idx].kind === 'ev' ? { eventId: core[idx].id } : { todoId: core[idx].id });
       return;
     }
@@ -1117,7 +1149,7 @@ function renderPracticeHome() {
   const totalAll = getAllQuestions(true).length;
   const tag = document.getElementById('bank-status-tag');
   if (privateQuestions.length > 0) {
-    tag.textContent = `V10 · 私有题库 ${privateQuestions.filter(q => !q.unavailable).length} 题`;
+    tag.textContent = `V11 · 私有题库 ${privateQuestions.filter(q => !q.unavailable).length} 题`;
     tag.className = 'tag tag-green';
   } else {
     tag.textContent = `演示模式 · ${totalAll} 题（配置私有同步后解锁历年真题）`;
@@ -1395,7 +1427,7 @@ function startPaperSession(paperId, limit = 999) {
 function createAndOpenSession({ title, mode = 'exam', scope = {}, qIds = [] }) {
   const id = 'S-' + fmtISO(new Date()).replace(/-/g, '') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,7);
   const sess = {
-    id, title, mode, scope, qIds, layoutVersion: 10,
+    id, title, mode, scope, qIds, layoutVersion: 11,
     answers: {}, timeSec: {}, marks: {},
     startedAt: Date.now(), endedAt: null, updatedAt: Date.now(),
     totalSec: 0, submitted: mode === 'recite', correct: 0, total: qIds.length,
@@ -1417,24 +1449,89 @@ let activeVisibleQId = null;
 let inkTarget = null, inkObserver = null;
 const pendingInk = new Map((state.unsyncedInk || []).map(id => [id, Symbol()]));
 function storeInkQueue() { state.unsyncedInk = Array.from(pendingInk.keys()); }
-function changedInk(id) {
-  pendingInk.set(id, Symbol());
-  storeInkQueue();
-  saveState();
-  redrawCardCanvas(id);
-}
 let cardObserver = null;
 let reviewOnlyWrong = false;
 
 const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 let draftMode = false, penColor = '#d93025', penWidth = 2.4, penAlpha = 1, isEraser = false, penOnly = isTouchDevice;
-const redoStacks = {};
+const sessionFeed = document.getElementById('sess-feed');
+const foldMaterial = document.getElementById('btn-fold-material');
+const layoutOffsets = new WeakMap();
+let popped = null;
+
+function popMaterial(group, offsets) {
+  finishLine();
+  if (popped && popped !== group) foldPanel(false);
+  const box = group.querySelector('.mat-box');
+  const questions = group.querySelector('.mat-questions');
+  const saved = offsets || layoutOffsets.get(group);
+  box.classList.remove('collapsed');
+  popped = group;
+  group.classList.add('popped');
+  document.body.classList.add('material-open');
+  foldMaterial.hidden = false;
+  box.scrollTop = saved?.left || 0;
+  questions.scrollTop = saved?.right || 0;
+  activeVisibleQId = topQuestion()?.dataset.qid;
+  queueInk();
+}
+
+function topQuestion() {
+  if (!popped) return null;
+  const pane = popped.querySelector('.mat-questions');
+  const top = pane.getBoundingClientRect().top;
+  return [...pane.children].find(el => el.getBoundingClientRect().bottom > top + 38) || pane.lastElementChild;
+}
+
+function panelPosition() {
+  return popped && {
+    id: popped.querySelector('.mat-box').id,
+    left:popped.querySelector('.mat-box').scrollTop,
+    right:popped.querySelector('.mat-questions').scrollTop
+  };
+}
+
+function foldPanel(restore = true) {
+  if (!popped) return;
+  finishLine();
+  const current = topQuestion();
+  const panel = popped;
+  layoutOffsets.set(panel, panelPosition());
+  panel.classList.remove('popped');
+  popped = null;
+  document.body.classList.remove('material-open');
+  foldMaterial.hidden = true;
+  if (restore) (current || panel).scrollIntoView({block:'start'});
+  queueInk();
+}
+
+function jumpQuestion(id, auto = false) {
+  const card = document.getElementById('qcard-' + id);
+  if (!card) return;
+  const group = card.closest('.mat-group');
+  if (popped && popped !== group) {
+    foldPanel(false);
+    if (group) popMaterial(group);
+  }
+  const target = !popped && auto && group?.querySelector('.q-card') === card ? group : card;
+  target.scrollIntoView({block:'start', behavior:'smooth'});
+}
+foldMaterial.onclick = () => foldPanel();
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !curSessionId || document.querySelector('.sheet-drawer-backdrop.open')) return;
+  if (draftMode) setDraftMode(false);
+  else if (popped) foldPanel();
+});
+
+
 
 function getCurSession() {
   return state.practice.sessions.find(s => s.id === curSessionId) || null;
 }
 
 function openPracticeSession(sessionId, { onlyWrong = false } = {}) {
+  foldPanel(false);
+  resetInk();
   curSessionId = sessionId;
   reviewOnlyWrong = onlyWrong;
   const sess = getCurSession();
@@ -1454,6 +1551,10 @@ function openPracticeSession(sessionId, { onlyWrong = false } = {}) {
 }
 
 function closePracticeSession() {
+  foldPanel(false);
+  resetInk();
+  inkLayer.width = inkLayer.height = 1;
+  regions = [];
   clearInterval(sessTimerHandle);
   inkObserver?.disconnect();
   if (cardObserver) { cardObserver.disconnect(); cardObserver = null; }
@@ -1519,8 +1620,8 @@ function materialBlocks(b) {
   const group = String(q.groupId || q.id).replace(/[^\w-]/g, '_');
   return sections.map((html,i) => {
     const key = 'mat-' + group + '-' + i;
-    return `<div class="mat-ink" data-qid="${key}">${html}<canvas class="card-draft-canvas" data-canvas-qid="${key}"></canvas></div>`;
-  }).join('');
+    return `<div class="mat-ink" data-qid="${key}">${html}</div>`;
+  }).join('') + `<div class="mat-ink mat-room" data-qid="mat-${group}-room" aria-label="材料下方草稿区"></div>`;
 }
 
 function needsLayoutRetry(sess, q) {
@@ -1582,11 +1683,12 @@ function buildQuestionCardHtml(q, idx, sess) {
       </div>
       <div style="color:var(--text-2);">${escHtml(fullQ.explain || '暂无解析')}</div>
     </div>` : ''}
-    <canvas class="card-draft-canvas" data-canvas-qid="${q.id}"></canvas>
   </article>`;
 }
 
 function renderSessionFeed() {
+  finishLine();
+  const offsets = panelPosition();
   const sess = getCurSession(); if (!sess) return;
   const allMap = new Map(getAllQuestions(true).map(q => [q.id, q]));
   let qList = sess.qIds.map(id => allMap.get(id)).filter(Boolean);
@@ -1656,7 +1758,8 @@ function renderSessionFeed() {
             <span>共用材料 · ${b.items.length} 题</span>
             <button class="btn btn-xs btn-ghost" data-jump-back hidden>回到原题 ↓</button>
             <button class="btn btn-xs btn-tonal" data-write-mat>在材料上写</button>
-            <button class="btn btn-xs btn-ghost" data-mat-toggle="${bi}">折叠/展开</button>
+            <button class="btn btn-xs btn-ghost" data-mat-toggle="${bi}">折叠</button>
+            <button class="btn btn-sm btn-tonal" data-pop-mat><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg>弹出材料</button>
           </div>
           <div class="mat-box-body">
             ${materialBlocks(b)}
@@ -1669,6 +1772,14 @@ function renderSessionFeed() {
     }
   });
   feed.innerHTML = html;
+  if (offsets) {
+    const group = document.getElementById(offsets.id)?.closest('.mat-group');
+    if (group) { popped = null; popMaterial(group,offsets); }
+    else foldPanel(false);
+  }
+  feed.querySelectorAll('[data-pop-mat]').forEach(btn => {
+    btn.onclick = () => popMaterial(btn.closest('.mat-group'));
+  });
 
   feed.querySelector('#retry-layout')?.addEventListener('click', () => {
     createAndOpenSession({ title: '缺空题补练', mode: 'exam', scope: { retryOf: sess.id }, qIds: retryIds });
@@ -1681,10 +1792,12 @@ function renderSessionFeed() {
       jump.onclick = () => btn.closest('.q-card').scrollIntoView({block:'start'});
     }
     box?.classList.remove('collapsed');
+    if (box) box.querySelector('[data-mat-toggle]').textContent='折叠';
     box?.scrollIntoView({block:'start'});
   });
   feed.querySelectorAll('[data-write-mat]').forEach(btn => btn.onclick = () => {
     btn.closest('.mat-box').classList.remove('collapsed');
+    btn.closest('.mat-box').querySelector('[data-mat-toggle]').textContent='折叠';
     setDraftMode(true);
     toast(penOnly ? '用笔圈画，手指滑动或选答案' : '在材料或题目上圈画，关闭手写后选答案');
   });
@@ -1700,13 +1813,15 @@ function renderSessionFeed() {
 
   // Material collapse buttons
   feed.querySelectorAll('[data-mat-toggle]').forEach(btn => btn.addEventListener('click', () => {
-    document.getElementById('mat-box-' + btn.dataset.matToggle)?.classList.toggle('collapsed');
+    const hidden = document.getElementById('mat-box-' + btn.dataset.matToggle).classList.toggle('collapsed');
+    btn.textContent = hidden ? '展开' : '折叠';
+    queueInk();
   }));
 
   // Option clicks -> immediate save!
   if (!sess.submitted) {
     feed.querySelectorAll('.opt-btn').forEach(btn => btn.addEventListener('click', e => {
-      if (draftMode && (!penOnly || e.pointerType === 'pen' || e.pointerType === 'mouse')) return;
+      if (liveLine || (draftMode && (!penOnly || e.pointerType === 'pen' || e.pointerType === 'mouse'))) return;
       const qId = btn.dataset.qid, oi = Number(btn.dataset.oi), qIdx = Number(btn.dataset.qidx);
       sess.answers[qId] = oi;
       sess.updatedAt = Date.now();
@@ -1721,7 +1836,7 @@ function renderSessionFeed() {
           const nextId = sess.qIds[qIdx + 1];
           if (nextId) {
             setTimeout(() => {
-              document.getElementById('qcard-' + nextId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              if (getCurSession() === sess && !sess.submitted && !liveLine) jumpQuestion(nextId,true);
             }, 180);
           }
         }
@@ -1771,7 +1886,7 @@ function updateSheetAndProgress() {
   }).join('');
   sheet.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => {
     document.getElementById('sheet-drawer-backdrop').classList.remove('open');
-    document.getElementById('qcard-' + b.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    jumpQuestion(b.dataset.jump);
   }));
 }
 
@@ -1805,6 +1920,8 @@ document.getElementById('btn-sess-submit').addEventListener('click', async () =>
       }
     }
   });
+  foldPanel(false);
+  setDraftMode(false);
   sess.submitted = true;
   sess.correct = correct;
   sess.total = sess.qIds.length;
@@ -1842,7 +1959,7 @@ function initCardObserver() {
   if (cardObserver) cardObserver.disconnect();
   const cards = document.querySelectorAll('#sess-feed .q-card');
   if (!cards.length) return;
-  activeVisibleQId = cards[0].dataset.qid;
+  activeVisibleQId = (topQuestion() || cards[0]).dataset.qid;
   cardObserver = new IntersectionObserver(entries => {
     let best = null;
     entries.forEach(en => { if (en.isIntersecting && (!best || en.intersectionRatio > best.intersectionRatio)) best = en; });
@@ -1866,110 +1983,230 @@ function drawStrokeOnCtx(ctx, s) {
   ctx.lineTo(last[0], last[1]); ctx.stroke(); ctx.restore();
 }
 
-function redrawCardCanvas(qId) {
-  document.querySelectorAll('canvas[data-canvas-qid="' + CSS.escape(qId) + '"]').forEach(canvas => {
-  if (!state.drafts[qId]?.length && !canvas.dataset.used) return;
-  canvas.dataset.used = '1';
-  const ctx = canvas.getContext('2d');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  if (!w || !h) return;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  (state.drafts[qId] || []).forEach(s => {
-    ctx.save();
-    if (s.w && s.h) ctx.scale(w / s.w, h / s.h);
-    drawStrokeOnCtx(ctx, s);
-    ctx.restore();
-  });
-  });
+// One viewport-sized surface. Persist points with the content that was under the pen.
+const inkLayer = document.getElementById('session-ink');
+const inkUndo = [], inkRedo = [];
+let inkFrame = 0, liveLine = null, regions = [];
+function queueInk() {
+  if (!inkFrame) inkFrame = requestAnimationFrame(paintInk);
 }
-
 function initCardCanvases() {
-  inkTarget = null;
   inkObserver?.disconnect();
-  inkObserver = new ResizeObserver(entries => entries.forEach(en => redrawCardCanvas(en.target.dataset.qid)));
-  document.querySelectorAll('#sess-feed .q-card, #sess-feed .mat-ink').forEach(card => {
-    const qId = card.dataset.qid;
-    const canvas = card.querySelector('.card-draft-canvas');
-    if (!canvas) return;
-    redrawCardCanvas(qId);
-
-    inkObserver.observe(card);
-    let drawing = false, curStroke = null, penId = null;
-    // Prevent Safari from scrolling when Apple Pencil touches the card in draft mode
-    card.addEventListener('touchstart', e => {
-      if (!draftMode) return;
-      if (e.target.closest('.q-tool-btn, [data-read-again], .paper-fail')) return;
-      const t = e.changedTouches?.[0] || e.touches?.[0];
-      if (!penOnly || (t && t.touchType === 'stylus')) e.preventDefault();
-    }, { passive: false });
-
-    card.addEventListener('pointerdown', e => {
-      if (!draftMode) return;
-      if (penOnly && e.pointerType === 'touch') return; // Finger scrolls & taps options!
-      if (drawing || e.target.closest('.q-tool-btn, [data-read-again], .paper-fail') || e.button !== 0) return;
-      e.preventDefault();
-      try { card.setPointerCapture(e.pointerId); } catch {}
-      inkTarget = qId;
-      penId = e.pointerId;
-      canvas.dataset.used = '1';
-      redrawCardCanvas(qId);
-      if (card.classList.contains('q-card')) activeVisibleQId = qId;
-      const rect = canvas.getBoundingClientRect();
-      const p = e.pressure && e.pressure > 0 ? (0.72 + e.pressure * 0.55) : 1;
-      drawing = true;
-      curStroke = {
-        ...(card.classList.contains('mat-ink') ? { w:canvas.clientWidth, h:canvas.clientHeight } : {}),
-        color: penColor, width: isEraser ? 22 : Number((penWidth * p).toFixed(2)),
-        alpha: isEraser ? 1 : penAlpha, erase: isEraser,
-        points: [[Math.round(e.clientX - rect.left), Math.round(e.clientY - rect.top)]]
-      };
-    });
-
-    card.addEventListener('pointermove', e => {
-      if (!drawing || !curStroke || e.pointerId !== penId) return;
-      if (penOnly && e.pointerType === 'touch') return;
-      e.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-      curStroke.points.push([Math.round(e.clientX - rect.left), Math.round(e.clientY - rect.top)]);
-      redrawCardCanvas(qId);
-      drawStrokeOnCtx(canvas.getContext('2d'), curStroke);
-    });
-
-    const endDraw = e => {
-      if (!drawing || !curStroke || e.pointerId !== penId) return;
-      drawing = false;
-      if (curStroke.points.length > 1) {
-        if (!state.drafts[qId]) state.drafts[qId] = [];
-        state.drafts[qId].push(curStroke);
-        redoStacks[qId] = [];
-        changedInk(qId);
-      }
-      curStroke = null;
-    };
-    card.addEventListener('pointerup', endDraw);
-    card.addEventListener('pointercancel', endDraw);
-    card.addEventListener('lostpointercapture', endDraw);
-  });
+  inkObserver = new ResizeObserver(queueInk);
+  regions = Array.from(sessionFeed.querySelectorAll('.q-card, .mat-ink'));
+  for (const el of regions) {
+    if (el.classList.contains('mat-room')) el.classList.toggle('written', !!state.drafts[el.dataset.qid]?.length);
+    inkObserver.observe(el);
+  }
+  inkObserver.observe(sessionFeed);
+  queueInk();
 }
+function inkPlanes() {
+  if (!popped) {
+    const top = Math.max(...Array.from(document.querySelectorAll('.sess-topbar, .draft-bar.show'), el => el.getBoundingClientRect().bottom));
+    const bottom = document.getElementById('sess-bottom-bar').getBoundingClientRect().top;
+    return [{left:0, right:innerWidth, top, bottom, el:sessionFeed}];
+  }
+  const [a,b] = Array.from(popped.children, el => {
+    const {left,right,top,bottom} = el.getBoundingClientRect();
+    return {left,right,top,bottom,el};
+  });
+  if (b.left > a.left) a.right = b.left;
+  else a.bottom = b.top;
+  return [a,b];
+}
+function inside(p,x,y) {
+  return x >= p.left && x < p.right && y >= p.top && y < p.bottom;
+}
+function anchorBox(el, sub) {
+  const node = sub && /^(?:\.q-stem|\.q-explain-box|\.opt-btn\[data-oi="[0-9]+"\])$/.test(sub) && el.querySelector(sub);
+  return (node || el).getBoundingClientRect();
+}
+function paintInk() {
+  inkFrame = 0;
+  if (!curSessionId || !document.body.classList.contains('in-session')) return;
+  if (!liveLine && !regions.some(el => state.drafts[el.dataset.qid]?.length)) {
+    if (inkLayer.width > 1) inkLayer.width = inkLayer.height = 1;
+    return;
+  }
+  const w = inkLayer.clientWidth, h = inkLayer.clientHeight;
+  if (!w || !h) return;
+  const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5000000 / (w*h)));
+  if (inkLayer.width !== Math.round(w*ratio) || inkLayer.height !== Math.round(h*ratio)) {
+    inkLayer.width = Math.round(w*ratio); inkLayer.height = Math.round(h*ratio);
+  }
+  const ctx = inkLayer.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.clearRect(0,0,w,h);
+  for (const p of inkPlanes()) {
+    const visible = [];
+    for (const el of regions) {
+      const id = el.dataset.qid;
+      const strokes = state.drafts[id];
+      if (!strokes?.length || !p.el.contains(el)) continue;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height || rect.bottom < p.top-h || rect.top > p.bottom+h) continue;
+      const boxes = new Map();
+      for (const s of strokes) {
+        if (!boxes.has(s.part)) boxes.set(s.part, anchorBox(el,s.part));
+        visible.push({s, rect:boxes.get(s.part)});
+      }
+    }
+    if (liveLine) for (const {s,el} of liveLine.parts) {
+      if (p.el.contains(el)) visible.push({s,rect:anchorBox(el,s.part)});
+    }
+    ctx.save();
+    ctx.beginPath(); ctx.rect(p.left,p.top,p.right-p.left,p.bottom-p.top); ctx.clip();
+    visible.sort((a,b) => (a.s.at || 0) - (b.s.at || 0));
+    for (const {s,rect:r} of visible) {
+      ctx.save();
+      ctx.translate(r.left,r.top);
+      if (s.w && s.h) ctx.scale(r.width/s.w,r.height/s.h);
+      drawStrokeOnCtx(ctx,s);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+function addSegment(plane,x,y) {
+  // Bind each independent half of a crossing stroke to its own scroll container.
+  let el = null, dist = Infinity;
+  for (const item of regions) {
+    if (!plane.el.contains(item)) continue;
+    const r = item.getBoundingClientRect();
+    if (!r.height || !r.width) continue;
+    const gap = Math.max(r.top-y, y-r.bottom, 0);
+    if (gap < dist) { el = item; dist = gap; }
+    if (gap === 0) break;
+  }
+  if (!el) return;
+  let part;
+  if (el.classList.contains('q-card')) {
+    for (const node of el.querySelectorAll('.q-stem, .opt-btn, .q-explain-box')) {
+      if (!inside(node.getBoundingClientRect(),x,y)) continue;
+      part = node.matches('.opt-btn') ? '.opt-btn[data-oi="' + node.dataset.oi + '"]' : node.matches('.q-stem') ? '.q-stem' : '.q-explain-box';
+      break;
+    }
+    activeVisibleQId = el.dataset.qid;
+  }
+  const r = anchorBox(el,part);
+  const s = {...liveLine.style, part, w:r.width, h:r.height, points:[]};
+  const segment = {el, plane, r, s};
+  liveLine.parts.push(segment);
+  pushPoint(segment,x,y);
+}
+function pushPoint(seg,x,y) {
+  const a = Math.round((x-seg.r.left)*2)/2, b = Math.round((y-seg.r.top)*2)/2;
+  const old = seg.s.points.at(-1);
+  if (!old || a !== old[0] || b !== old[1]) seg.s.points.push([a,b]);
+}
+function moveInk(e) {
+  if (liveLine?.pointer !== e.pointerId) return;
+  const x=e.clientX, y=e.clientY, {planes, lastX, lastY} = liveLine;
+  const prev = liveLine.parts.at(-1);
+  const plane = planes.find(p=>inside(p,x,y));
+  if (plane && prev && plane !== prev.plane) {
+    const horizontal = planes[1].left > planes[0].left;
+    const frac = horizontal ? (planes[1].left-lastX)/(x-lastX) : (planes[1].top-lastY)/(y-lastY);
+    const t = Number.isFinite(frac) ? Math.max(0,Math.min(1,frac)) : 1;
+    const midX = lastX+(x-lastX)*t, midY = lastY+(y-lastY)*t;
+    pushPoint(prev,midX,midY);
+    addSegment(plane,midX,midY);
+  }
+  const seg = liveLine.parts.at(-1);
+  if (seg) pushPoint(seg,x,y);
+  liveLine.lastX=x; liveLine.lastY=y;
+  queueInk();
+}
+function recordInk(entries) {
+  if (!entries.length) return;
+  inkUndo.push(entries);
+  if (inkUndo.length > 100) inkUndo.shift();
+  inkRedo.length = 0;
+  applyInk(entries,true);
+}
+function applyInk(entries,forward) {
+  for (const {id,before,after} of entries) {
+    state.drafts[id] = forward ? after : before;
+    pendingInk.set(id,Symbol());
+    inkTarget=id;
+    for (const el of regions) if (el.dataset.qid === id && el.classList.contains('mat-room')) {
+      el.classList.toggle('written', !!state.drafts[id].length);
+    }
+  }
+  storeInkQueue();
+  saveState();
+  queueInk();
+}
+function finishLine(e) {
+  if (!liveLine || (e && liveLine.pointer !== e.pointerId)) return;
+  if (e?.type === 'pointerup') moveInk(e);
+  const entries = new Map();
+  for (const {s,el} of liveLine.parts) {
+    if (s.points.length === 1) s.points.push([s.points[0][0]+.1,s.points[0][1]+.1]);
+    const id=el.dataset.qid;
+    if (!entries.has(id)) {
+      const before=state.drafts[id] || [];
+      entries.set(id,{id,before,after:[...before]});
+    }
+    entries.get(id).after.push(s);
+  }
+  liveLine=null;
+  recordInk([...entries.values()]);
+}
+function resetInk() {
+  finishLine();
+  inkUndo.length=inkRedo.length=0;
+  inkTarget=null;
+}
+function inkHit(target) {
+  return draftMode && curSessionId && !target.closest('.sess-topbar, .draft-bar, .sess-bottom-bar, .sheet-drawer-backdrop, .modal-backdrop, .q-tool-btn, .paper-fail, button:not(.opt-btn), a, input, select, textarea')
+    && (target.closest('#practice-session-view') || target === document.body || target.closest('.main-wrap'));
+}
+document.addEventListener('touchstart', e => {
+  if (!inkHit(e.target)) return;
+  const t = e.changedTouches?.[0];
+  if (!penOnly || t?.touchType === 'stylus' || liveLine) e.preventDefault();
+}, {capture:true, passive:false});
+document.addEventListener('pointerdown', e => {
+  if (!inkHit(e.target) || (penOnly && e.pointerType === 'touch') || e.button !== 0 || liveLine) return;
+  const planes = inkPlanes();
+  const plane = planes.find(p=>inside(p,e.clientX,e.clientY));
+  if (!plane) return;
+  e.preventDefault();
+  const pressure = e.pressure > 0 ? .72+e.pressure*.55 : 1;
+  liveLine = { pointer:e.pointerId, planes, parts:[], lastX:e.clientX, lastY:e.clientY,
+    style:{ color:penColor, width:isEraser?24:Number((penWidth*pressure).toFixed(2)), alpha:isEraser?1:penAlpha, erase:isEraser, at:Date.now() } };
+  addSegment(plane,e.clientX,e.clientY);
+  try { sessionFeed.setPointerCapture(e.pointerId); } catch {}
+},true);
+document.addEventListener('pointermove',e=>{
+  if (liveLine?.pointer !== e.pointerId) return;
+  e.preventDefault();
+  const samples=e.getCoalescedEvents?.();
+  if (samples?.length) samples.forEach(moveInk);
+  else moveInk(e);
+},{capture:true, passive:false});
+for (const name of ['pointerup','pointercancel','lostpointercapture']) document.addEventListener(name,finishLine,true);
+window.addEventListener('blur',()=>finishLine());
+window.addEventListener('resize',()=>{ finishLine(); queueInk(); });
+document.addEventListener('scroll',()=>{ if(curSessionId) queueInk(); },true);
 
 function syncDraftClasses() {
   document.body.classList.toggle('draft-on', draftMode);
   document.body.classList.toggle('draft-pen-only', draftMode && penOnly);
   document.body.classList.toggle('draft-finger', draftMode && !penOnly);
   const b = document.getElementById('btn-pen-only');
-  if (b) { b.textContent = `仅笔写(手指滑动): ${penOnly ? '开' : '关'}`; b.classList.toggle('active', penOnly); }
+  if (b) { b.textContent = `${penOnly ? '笔写 · 手指滑动' : '手指也能写'}`; b.classList.toggle('active', penOnly); }
 }
 function setDraftMode(on) {
+  finishLine();
   draftMode = on;
   document.getElementById('draft-toolbar').classList.toggle('show', on);
   document.getElementById('btn-sess-draft').classList.toggle('btn-tonal', on);
   syncDraftClasses();
-  if (on) document.querySelectorAll('canvas[data-canvas-qid]').forEach(c => redrawCardCanvas(c.dataset.canvasQid));
+  queueInk();
 }
 document.getElementById('btn-sess-draft').addEventListener('click', () => setDraftMode(!draftMode));
 document.getElementById('btn-close-draft').addEventListener('click', () => setDraftMode(false));
@@ -1980,26 +2217,26 @@ document.querySelectorAll('.pen-swatch').forEach(sw => sw.addEventListener('clic
 }));
 document.getElementById('btn-eraser').addEventListener('click', e => { isEraser = !isEraser; e.target.classList.toggle('active', isEraser); });
 document.getElementById('btn-pen-only').addEventListener('click', () => { penOnly = !penOnly; syncDraftClasses(); });
-document.getElementById('btn-undo-stroke').addEventListener('click', () => {
-  if (!(inkTarget || activeVisibleQId) || !state.drafts[(inkTarget || activeVisibleQId)]?.length) return;
-  const popped = state.drafts[(inkTarget || activeVisibleQId)].pop();
-  if (!redoStacks[(inkTarget || activeVisibleQId)]) redoStacks[(inkTarget || activeVisibleQId)] = [];
-  redoStacks[(inkTarget || activeVisibleQId)].push(popped);
-  changedInk(inkTarget || activeVisibleQId);
-});
-document.getElementById('btn-redo-stroke').addEventListener('click', () => {
-  if (!(inkTarget || activeVisibleQId) || !redoStacks[(inkTarget || activeVisibleQId)]?.length) return;
-  if (!state.drafts[(inkTarget || activeVisibleQId)]) state.drafts[(inkTarget || activeVisibleQId)] = [];
-  state.drafts[(inkTarget || activeVisibleQId)].push(redoStacks[(inkTarget || activeVisibleQId)].pop());
-  changedInk(inkTarget || activeVisibleQId);
-});
-document.getElementById('btn-clear-draft').addEventListener('click', () => {
-  if (!(inkTarget || activeVisibleQId)) return;
-  state.drafts[(inkTarget || activeVisibleQId)] = []; redoStacks[inkTarget || activeVisibleQId] = []; changedInk(inkTarget || activeVisibleQId);
-});
-window.addEventListener('resize', () => {
-  if (curSessionId) document.querySelectorAll('canvas[data-canvas-qid]').forEach(c => redrawCardCanvas(c.dataset.canvasQid));
-});
+document.getElementById('btn-undo-stroke').onclick = () => {
+  finishLine();
+  let item = inkUndo.pop();
+  if (!item) {
+    const id = inkTarget || activeVisibleQId;
+    const after = state.drafts[id];
+    if (!after?.length) return;
+    item = [{id, before:after.slice(0,-1), after}];
+  }
+  inkRedo.push(item); applyInk(item,false);
+};
+document.getElementById('btn-redo-stroke').onclick = () => {
+  const item = inkRedo.pop();
+  if (item) { inkUndo.push(item); applyInk(item,true); }
+};
+document.getElementById('btn-clear-draft').onclick = () => {
+  finishLine();
+  const id = inkTarget || activeVisibleQId;
+  if (state.drafts[id]?.length) recordInk([{id,before:state.drafts[id],after:[]}]);
+};
 
 /* =========================================================
    9. HISTORY TAB (RECORDS + MODULE STATS + EXPORT)
@@ -2662,7 +2899,7 @@ async function cloudPull(force = false) {
       state = mergeStates(state, remote);
       saveState(true);
       updateCountdown(); renderCalendar();
-      if (curSessionId && remoteDrafts) document.querySelectorAll('canvas[data-canvas-qid]').forEach(c => redrawCardCanvas(c.dataset.canvasQid));
+      if (curSessionId && remoteDrafts) initCardCanvases();
       if (document.getElementById('view-memo').classList.contains('active')) renderMemo();
       if (document.getElementById('view-practice').classList.contains('active') && !curSessionId) renderPracticeHome();
       if (document.getElementById('view-history').classList.contains('active')) renderHistory();

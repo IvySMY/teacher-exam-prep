@@ -549,15 +549,6 @@ body.draft-on .q-card-head { position:relative; z-index:12; }
  .q-card-num { flex-wrap:wrap; font-size:14px; }
  .q-card { padding:12px; }
 }
-/* Segmented Per-Card Draft Canvas */
-.card-draft-canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  z-index: 10; pointer-events: none; border-radius: var(--radius-md);
-}
-/* When draft is active: pen-only mode lets touch scroll/tap normally, while mouse/pen captures on canvas */
-body.draft-on.draft-finger .card-draft-canvas { pointer-events: auto; touch-action: none; cursor: crosshair; }
-body.draft-on.draft-pen-only .card-draft-canvas { pointer-events: none; }
-
 /* Session Bottom Bar & Answer Sheet Drawer */
 .sess-bottom-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; height: 52px;
@@ -733,3 +724,99 @@ body.draft-on .paper-fail, body.draft-on [data-read-again] { position:relative; 
 .mat-ink .paper-slice { margin:0; }
 .paper-slice + .opt-list { margin-top:12px; }
 .opt-btn span:last-child { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* Single page by default. A pinned group owns just the available reading area. */
+#btn-fold-material[hidden], .mat-box-head [hidden] { display:none; }
+#session-ink { position:fixed; inset:0; width:100%; height:100%; z-index:38; pointer-events:none; }
+body.in-session .main-wrap { padding-bottom:0; }
+body.in-session { overflow:visible; }
+body.draft-on .sess-feed { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:crosshair; }
+body.draft-finger .sess-feed { touch-action:none; }
+body.draft-on .sess-feed img { -webkit-user-drag:none; }
+.sess-feed { min-height:calc(100dvh - 52px); }
+.mat-box-head [data-pop-mat] { gap:5px; font-weight:600; }
+.mat-box-head { gap:5px; }
+.mat-room { display:none; }
+.mat-room.written, .popped .mat-room { display:block; min-height:280px; }
+body.material-open { overflow:hidden; overscroll-behavior:none; }
+.material-open .session-overlay.active {
+  position:fixed; inset:0; height:100vh; height:100dvh; display:flex;
+  flex-direction:column; background:var(--bg); overflow:hidden;
+}
+.material-open .sess-topbar, .material-open .draft-bar, .material-open .sess-bottom-bar {
+  flex-shrink:0; position:relative; top:auto; bottom:auto;
+}
+.material-open .sess-feed { flex:1; min-height:0; max-width:none; width:100%; margin:0; padding:0; overflow:hidden; }
+.material-open .sess-feed > :not(.popped), .popped [data-read-again], .popped .mat-box-head button { display:none; }
+.mat-group.popped {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:minmax(0,1fr);
+  flex:1; min-height:0; gap:1px; background:#d9e2ef;
+}
+.popped .mat-box, .popped .mat-questions {
+  border:0; border-radius:0; padding:0; background:white; overflow:auto; min-height:0;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+}
+.popped .mat-box { padding:14px 16px 0; display:flex; flex-direction:column; }
+.popped .mat-box-head { flex:none; margin:0 0 6px; }
+.popped .mat-box-head span { padding:3px 9px; background:#edf4ff; border-radius:6px; font-weight:550; }
+.popped .mat-box-body { display:flex; flex:1 0 auto; flex-direction:column; }
+.popped .mat-ink { flex-shrink:0; }
+.popped .mat-room { flex:1 0 280px; }
+.popped .mat-questions { display:block; padding:0 18px 110px; }
+.popped .q-card { border:0; border-bottom:1px solid var(--border); border-radius:0; box-shadow:none; padding:14px 0 22px; scroll-margin-top:0; }
+.popped .q-card-head { flex-wrap:wrap; gap:3px; }
+.popped .q-card-num { flex-wrap:wrap; gap:5px; }
+.popped .opt-list:not(.compact) { gap:6px; }
+.popped .opt-btn { border-color:transparent; padding:8px; border-radius:10px; }
+.popped .opt-btn .opt-letter { width:32px; height:32px; border-radius:50%; border:1px solid #d2dbe9; display:grid; place-items:center; flex:none; }
+.popped .opt-btn.selected { background:#edf5ff; border-color:#81b7fa; }
+.popped .opt-btn.selected .opt-letter { color:white; background:#246ded; }
+.popped .reading-table { font-size:clamp(12px,1.12vw,16px); line-height:1.4; }
+.popped .reading-table th, .popped .reading-table td { padding:6px 2px; }
+.popped .reading-table th:first-child { width:21%; }
+.draft-bar { background:#35414f; gap:10px; padding:8px 12px; }
+.draft-bar .dt-btn { min-height:34px; }
+.draft-bar .pen-swatch { width:28px; height:28px; }
+.dt-btn:disabled { opacity:.46; cursor:default; }
+@media(max-width:920px) {
+  .sess-topbar { padding:0 9px; gap:5px; }
+  .sess-title { flex:1; min-width:0; text-align:center; }
+  .sess-top-right, .sess-top-left { gap:4px; flex-shrink:0; }
+  .sess-top-right .btn { padding:0 8px; }
+  .popped .mat-box { padding:10px 8px 0; }
+  .popped .mat-questions { padding:0 10px 100px; }
+  .draft-bar { gap:6px; padding:7px; }
+  .dt-btn { padding:4px 7px; }
+}
+@media(max-width:699px) {
+  .mat-group.popped { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,43fr) minmax(0,57fr); }
+  .material-open .sess-title { display:none; }
+  .popped .mat-box { padding-top:5px; }
+  .draft-bar { justify-content:flex-start; flex-wrap:nowrap; overflow-x:auto; }
+  .draft-bar > * { flex:none; white-space:nowrap; }
+  #btn-close-draft { order:-1; }
+  .mat-box-head { flex-wrap:wrap; }
+  .mat-box-head [data-write-mat] { display:none; }
+  .sess-bottom-bar { padding:0 8px; }
+}
+@media(max-width:390px) {
+  #btn-sess-draft span { display:none; }
+  .sess-bottom-bar label { font-size:10px !important; }
+}
+
+@media (max-width:350px) {
+  .sess-topbar { padding:0 4px; }
+  .sess-top-right .btn { padding:0 5px; }
+  .timer-pill { padding:4px 5px; }
+}
+.sess-top-left, .sess-top-right { flex-shrink:0; }
+body.in-session .main-wrap { padding-bottom:0; }
+body.draft-finger .session-overlay { touch-action:manipulation; }
+
+.mini-lesson h2 { margin:10px 0; font-size:20px; }
+.mini-lesson p { margin:6px 0; line-height:1.8; white-space:pre-line; }
+.mini-lesson section { padding:14px 0; border-top:1px solid var(--border); }
+.mini-lesson section b { color:var(--blue); }
+.mini-lesson details { padding:8px 12px; border-radius:10px; background:var(--surface-blue); }
+.mini-lesson summary { cursor:pointer; font-weight:600; color:var(--blue); }
+.mini-footer { display:flex; justify-content:space-between; margin-top:10px; }
