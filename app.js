@@ -344,6 +344,7 @@ function mergeStates(local, remote) {
   });
   if (remote.drafts && typeof remote.drafts === 'object') {
     merged.drafts = { ...(local.drafts || {}), ...remote.drafts };
+    for (const id of pendingInk.keys()) merged.drafts[id] = local.drafts[id] || [];
   }
   merged.cards = mergeDefaultCards(merged.cards);
   recomputeQStats(merged);
@@ -403,7 +404,7 @@ function updateBadges() {
   const due = (state.cards || []).filter(c => !c._deleted && (!c.due || c.due <= now)).length;
   const bd = document.getElementById('badge-due');
   bd.textContent = due; bd.classList.toggle('hidden', due === 0);
-  const mc = Object.values(state.mistakes || {}).filter(m => !m._deleted).length;
+  const mc = Object.values(state.mistakes || {}).filter(m => !m._deleted && !m.displayIssue).length;
   const bm = document.getElementById('badge-mistakes');
   bm.textContent = mc; bm.classList.toggle('hidden', mc === 0);
   document.getElementById('ai-status-lbl').textContent = state.aiConfig?.apiKey
@@ -1077,7 +1078,7 @@ function isPaperSealed(paperId) {
 
 function getAllQuestions(includeSealed = false) {
   const custom = (state.customQuestions || []).filter(q => !q._deleted);
-  const all = [...privateQuestions, ...demoQuestions, ...custom];
+  const all = [...privateQuestions.filter(q => !q.unavailable), ...demoQuestions, ...custom];
   if (includeSealed) return all;
   return all.filter(q => !q.sealed || (state.unsealedPapers || []).includes(q.paper));
 }
@@ -1116,7 +1117,7 @@ function renderPracticeHome() {
   const totalAll = getAllQuestions(true).length;
   const tag = document.getElementById('bank-status-tag');
   if (privateQuestions.length > 0) {
-    tag.textContent = `私有题库已加载 · ${totalAll} 题`;
+    tag.textContent = `V10 · 私有题库 ${privateQuestions.filter(q => !q.unavailable).length} 题`;
     tag.className = 'tag tag-green';
   } else {
     tag.textContent = `演示模式 · ${totalAll} 题（配置私有同步后解锁历年真题）`;
@@ -1392,9 +1393,9 @@ function startPaperSession(paperId, limit = 999) {
 }
 
 function createAndOpenSession({ title, mode = 'exam', scope = {}, qIds = [] }) {
-  const id = 'S-' + fmtISO(new Date()).replace(/-/g, '') + '-' + String(Date.now()).slice(-4);
+  const id = 'S-' + fmtISO(new Date()).replace(/-/g, '') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,7);
   const sess = {
-    id, title, mode, scope, qIds,
+    id, title, mode, scope, qIds, layoutVersion: 10,
     answers: {}, timeSec: {}, marks: {},
     startedAt: Date.now(), endedAt: null, updatedAt: Date.now(),
     totalSec: 0, submitted: mode === 'recite', correct: 0, total: qIds.length,
@@ -1413,6 +1414,15 @@ let curSessionId = null;
 let sessTimerRunning = true;
 let sessTimerHandle = null;
 let activeVisibleQId = null;
+let inkTarget = null, inkObserver = null;
+const pendingInk = new Map((state.unsyncedInk || []).map(id => [id, Symbol()]));
+function storeInkQueue() { state.unsyncedInk = Array.from(pendingInk.keys()); }
+function changedInk(id) {
+  pendingInk.set(id, Symbol());
+  storeInkQueue();
+  saveState();
+  redrawCardCanvas(id);
+}
 let cardObserver = null;
 let reviewOnlyWrong = false;
 
@@ -1429,6 +1439,7 @@ function openPracticeSession(sessionId, { onlyWrong = false } = {}) {
   reviewOnlyWrong = onlyWrong;
   const sess = getCurSession();
   if (!sess) return toast('未找到该做题记录');
+  if (!document.getElementById('view-practice').classList.contains('active')) switchTab('practice');
   document.body.classList.add('in-session');
   document.getElementById('practice-home-view').style.display = 'none';
   document.getElementById('practice-session-view').classList.add('active');
@@ -1444,6 +1455,7 @@ function openPracticeSession(sessionId, { onlyWrong = false } = {}) {
 
 function closePracticeSession() {
   clearInterval(sessTimerHandle);
+  inkObserver?.disconnect();
   if (cardObserver) { cardObserver.disconnect(); cardObserver = null; }
   setDraftMode(false);
   const sess = getCurSession();
@@ -1478,20 +1490,57 @@ function getQuestionWithAnswer(q) {
   return q;
 }
 
+function examTextHtml(text) {
+  let n = 0;
+  return escHtml(text).replace(/_{2,}|[（(][ \u3000]*[）)]/g, () =>
+    '<span class="exam-gap" role="img" aria-label="填空 ' + (++n) + '"><small>' + n + '</small></span>');
+}
+
+function paperSlice(s) {
+  const [path, x, y, width, height, ratio] = s;
+  if (![x,y,width,height,ratio].every(Number.isFinite) || width <= 0 || height <= 0) return '';
+  return `<div class="paper-slice" style="aspect-ratio:${ratio}">
+    <img ${path.startsWith('data:image/jpeg;base64,') ? 'src' : 'data-priv-src'}="${escHtml(path)}" draggable="false" alt="原卷局部" style="width:${10000/width}%;left:${-100*x/width}%;top:${-100*y/height}%">
+  </div>`;
+}
+function readingHtml(item) {
+  if (item.text) return '<p class="reading-text">' + escHtml(item.text) + '</p>';
+  if (item.slice) return paperSlice(item.slice);
+  if (!item.rows) return '';
+  const head = item.head.map(x => '<th scope="col">' + escHtml(x) + '</th>').join('');
+  const body = item.rows.map(r => '<tr>' + r.map((x,i) => i ?
+    '<td>' + escHtml(x) + '</td>' : '<th scope="row">' + escHtml(x) + '</th>').join('') + '</tr>').join('');
+  return `<table class="reading-table"><caption>${escHtml(item.caption)}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+function materialBlocks(b) {
+  const q = b.items[0].q;
+  const sections = q.reading?.length ? q.reading.map(readingHtml) :
+    [b.material, ...b.matImages.map(src => `<img draggable="false" data-priv-src="${escHtml(src)}" alt="材料原图">`)].filter(Boolean);
+  const group = String(q.groupId || q.id).replace(/[^\w-]/g, '_');
+  return sections.map((html,i) => {
+    const key = 'mat-' + group + '-' + i;
+    return `<div class="mat-ink" data-qid="${key}">${html}<canvas class="card-draft-canvas" data-canvas-qid="${key}"></canvas></div>`;
+  }).join('');
+}
+
+function needsLayoutRetry(sess, q) {
+  return !!(sess.submitted && !sess.layoutVersion && q?.recheckLayout && sess.answers?.[q.id] == null);
+}
+
 function buildQuestionCardHtml(q, idx, sess) {
   const letters = ['A', 'B', 'C', 'D'];
   const ua = sess.answers?.[q.id];
   const showResult = sess.submitted || sess.mode === 'recite' || (sess.mode === 'instant' && ua !== undefined);
   const fullQ = getQuestionWithAnswer(q);
   const isMarked = !!sess.marks?.[q.id];
-  const isStarred = !!(state.mistakes[q.id] && !state.mistakes[q.id]._deleted);
+  const isStarred = !!(state.mistakes[q.id] && !state.mistakes[q.id]._deleted && !state.mistakes[q.id].displayIssue);
   const st = state.practice.qStats?.[q.id];
 
   return `<article class="q-card" id="qcard-${q.id}" data-qid="${q.id}">
     <div class="q-card-head">
       <div class="q-card-num">
         <span>${idx + 1}.</span>
-        <span class="tag tag-blue">单选题</span>
+        <span class="tag tag-blue">${q.page && /^REAL.*-\d+$/.test(q.id) ? '原卷 ' + Number(q.id.split('-').pop()) : '单选题'}</span>
         <span class="tag">${escHtml(q.module)}</span>
         ${q.kp ? `<span class="tag">${escHtml(q.kp)}</span>` : ''}
       </div>
@@ -1507,22 +1556,24 @@ function buildQuestionCardHtml(q, idx, sess) {
         </button>
       </div>
     </div>
-    <div class="q-stem">${escHtml(q.stem)}</div>
+    ${q.groupId ? '<button type="button" class="btn btn-xs btn-ghost" data-read-again>↑ 回看材料</button>' : ''}
+    ${q.facsimile?.length ? q.facsimile.map(paperSlice).join('') : '<div class="q-stem">' + (q.module === '言语理解' ? examTextHtml(q.stem) : escHtml(q.stem)) + '</div>'}
+    ${(q.figures || []).map(paperSlice).join('')}
     ${Array.isArray(q.images) && q.images.length ? `<div class="q-images">${q.images.map(src => `<img data-priv-src="${escHtml(src)}" alt="题图">`).join('')}</div>` : ''}
-    <div class="opt-list">
+    <div class="opt-list${q.lettersOnly ? ' compact' : ''}">
       ${(q.opts || []).map((opt, oi) => {
         let cls = '';
-        if (showResult && fullQ.ans !== undefined) {
+        if (showResult && !needsLayoutRetry(sess, q) && fullQ.ans !== undefined) {
           if (oi === fullQ.ans) cls = 'correct';
           else if (ua === oi) cls = 'wrong';
         } else if (ua === oi) cls = 'selected';
         return `<button class="opt-btn ${cls}" data-qid="${q.id}" data-oi="${oi}" data-qidx="${idx}">
           <span class="opt-letter">${letters[oi] || oi}</span>
-          <span>${escHtml(opt)}</span>
+          ${q.lettersOnly ? '' : '<span>' + escHtml(opt) + '</span>'}
         </button>`;
       }).join('')}
     </div>
-    ${showResult ? `<div class="q-explain-box">
+    ${needsLayoutRetry(sess, q) ? '<p>旧版缺空未答，已隐藏答案。可在上方重做缺空题。</p>' : showResult ? `<div class="q-explain-box">
       <div class="q-explain-meta">
         <span><b>正确答案：</b><span style="color:var(--green);font-weight:700;">${fullQ.ans !== undefined ? letters[fullQ.ans] : '待加载'}</span></span>
         <span><b>我的答案：</b><span style="color:${ua===fullQ.ans?'var(--green)':'var(--red)'};font-weight:700;">${ua !== undefined ? letters[ua] : '未作答'}</span></span>
@@ -1541,23 +1592,25 @@ function renderSessionFeed() {
   let qList = sess.qIds.map(id => allMap.get(id)).filter(Boolean);
   const feed = document.getElementById('sess-feed');
 
+  const retryIds = qList.filter(q => needsLayoutRetry(sess, q)).map(q => q.id);
   let reportHtml = '';
   if (sess.submitted && sess.mode !== 'recite') {
     const acc = sess.total ? Math.round((sess.correct / sess.total) * 100) : 0;
     const avg = sess.total ? Math.round((sess.totalSec || 0) / sess.total) : 0;
     const wrongIds = qList.filter(q => {
       const fq = getQuestionWithAnswer(q);
-      return sess.answers?.[q.id] !== fq.ans;
+      return !needsLayoutRetry(sess, q) && sess.answers?.[q.id] !== fq.ans;
     }).map(q => q.id);
     const maxT = Math.max(30, ...qList.map(q => sess.timeSec?.[q.id] || 0));
     reportHtml = `<div class="report-card">
       <div class="card-header">
         <div>
           <div style="font-size:20px;font-weight:800;">正确率 <span style="color:${acc>=80?'var(--green)':'var(--blue)'};">${acc}%</span>（${sess.correct}/${sess.total}）</div>
-          <div style="font-size:13px;color:var(--text-2);margin-top:3px;">总用时 ${fmtDur(sess.totalSec)} · 平均 ${avg} 秒/题 · 错题 ${wrongIds.length} 题</div>
+          <div style="font-size:13px;color:var(--text-2);margin-top:3px;">总用时 ${fmtDur(sess.totalSec)} · 平均 ${avg} 秒/题 · 错题 ${wrongIds.length} 题${retryIds.length ? ' · 缺空未答 ' + retryIds.length + ' 题（保留原成绩）' : ''}</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-sm ${reviewOnlyWrong?'btn-primary':''}" id="btn-toggle-only-wrong">${reviewOnlyWrong?'显示全部':'只看错题'}</button>
+          ${retryIds.length ? '<button class="btn btn-sm btn-primary" id="retry-layout">重做缺空题（' + retryIds.length + '）</button>' : ''}
           ${wrongIds.length ? '<button class="btn btn-sm btn-tonal" id="btn-retry-wrong">错题重练</button>' : ''}
           <button class="btn btn-sm" id="btn-back-home">返回刷题首页</button>
         </div>
@@ -1577,7 +1630,8 @@ function renderSessionFeed() {
   // Group adjacent questions with same material / groupId
   const blocks = [];
   let hasMat = false;
-  qList.forEach((q, idx) => {
+  qList.forEach(q => {
+    const idx = sess.qIds.indexOf(q.id);
     const key = q.groupId || (q.material ? q.material.slice(0, 80) : '');
     const prev = blocks[blocks.length - 1];
     if (key && prev && prev.matKey === key) {
@@ -1599,12 +1653,13 @@ function renderSessionFeed() {
       html += `<div class="mat-group">
         <div class="mat-box" id="mat-box-${bi}">
           <div class="mat-box-head">
-            <span>资料材料（含 ${b.items.length} 题）</span>
+            <span>共用材料 · ${b.items.length} 题</span>
+            <button class="btn btn-xs btn-ghost" data-jump-back hidden>回到原题 ↓</button>
+            <button class="btn btn-xs btn-tonal" data-write-mat>在材料上写</button>
             <button class="btn btn-xs btn-ghost" data-mat-toggle="${bi}">折叠/展开</button>
           </div>
           <div class="mat-box-body">
-            ${b.material}
-            ${b.matImages.map(src => `<img data-priv-src="${escHtml(src)}" style="max-width:100%;border-radius:8px;margin-top:8px;">`).join('')}
+            ${materialBlocks(b)}
           </div>
         </div>
         <div class="mat-questions">
@@ -1615,12 +1670,31 @@ function renderSessionFeed() {
   });
   feed.innerHTML = html;
 
+  feed.querySelector('#retry-layout')?.addEventListener('click', () => {
+    createAndOpenSession({ title: '缺空题补练', mode: 'exam', scope: { retryOf: sess.id }, qIds: retryIds });
+  });
+  feed.querySelectorAll('[data-read-again]').forEach(btn => btn.onclick = () => {
+    const box = btn.closest('.mat-group')?.querySelector('.mat-box');
+    const jump = box?.querySelector('[data-jump-back]');
+    if (jump) {
+      jump.hidden = false;
+      jump.onclick = () => btn.closest('.q-card').scrollIntoView({block:'start'});
+    }
+    box?.classList.remove('collapsed');
+    box?.scrollIntoView({block:'start'});
+  });
+  feed.querySelectorAll('[data-write-mat]').forEach(btn => btn.onclick = () => {
+    btn.closest('.mat-box').classList.remove('collapsed');
+    setDraftMode(true);
+    toast(penOnly ? '用笔圈画，手指滑动或选答案' : '在材料或题目上圈画，关闭手写后选答案');
+  });
+
   // Bind report buttons
   document.getElementById('btn-toggle-only-wrong')?.addEventListener('click', () => { reviewOnlyWrong = !reviewOnlyWrong; renderSessionFeed(); });
   document.getElementById('btn-back-home')?.addEventListener('click', closePracticeSession);
   document.getElementById('btn-retry-wrong')?.addEventListener('click', () => {
     const allM = new Map(getAllQuestions(true).map(q => [q.id, q]));
-    const wIds = sess.qIds.filter(id => { const q = allM.get(id); return q && sess.answers?.[id] !== getQuestionWithAnswer(q).ans; });
+    const wIds = sess.qIds.filter(id => { const q = allM.get(id); return q && !needsLayoutRetry(sess, q) && sess.answers?.[id] !== getQuestionWithAnswer(q).ans; });
     if (wIds.length) createAndOpenSession({ title: `错题重练（${wIds.length}题）`, mode: 'exam', scope: { retryOf: sess.id }, qIds: wIds });
   });
 
@@ -1631,7 +1705,8 @@ function renderSessionFeed() {
 
   // Option clicks -> immediate save!
   if (!sess.submitted) {
-    feed.querySelectorAll('.opt-btn').forEach(btn => btn.addEventListener('click', () => {
+    feed.querySelectorAll('.opt-btn').forEach(btn => btn.addEventListener('click', e => {
+      if (draftMode && (!penOnly || e.pointerType === 'pen' || e.pointerType === 'mouse')) return;
       const qId = btn.dataset.qid, oi = Number(btn.dataset.oi), qIdx = Number(btn.dataset.qidx);
       sess.answers[qId] = oi;
       sess.updatedAt = Date.now();
@@ -1664,7 +1739,7 @@ function renderSessionFeed() {
   feed.querySelectorAll('[data-qdraft]').forEach(btn => btn.addEventListener('click', () => setDraftMode(!draftMode)));
   feed.querySelectorAll('[data-qstar]').forEach(btn => btn.addEventListener('click', () => {
     const qId = btn.dataset.qstar;
-    const exists = state.mistakes[qId] && !state.mistakes[qId]._deleted;
+    const exists = state.mistakes[qId] && !state.mistakes[qId]._deleted && !state.mistakes[qId].displayIssue;
     if (exists) { state.mistakes[qId]._deleted = true; state.mistakes[qId].updatedAt = Date.now(); btn.classList.remove('starred'); toast('已移出错题本'); }
     else { state.mistakes[qId] = { qId, userAns: sess.answers?.[qId], reason: '待复盘', savedAt: TODAY_ISO, timeSec: sess.timeSec?.[qId] || 0, updatedAt: Date.now() }; btn.classList.add('starred'); toast('已收藏到错题本'); }
     saveState();
@@ -1688,7 +1763,7 @@ function updateSheetAndProgress() {
     if (sess.submitted) {
       const q = allMap.get(qId);
       const fq = q ? getQuestionWithAnswer(q) : null;
-      cls += (fq && sess.answers?.[qId] === fq.ans) ? ' is-correct' : ' is-wrong';
+      if (!needsLayoutRetry(sess, q)) cls += (fq && sess.answers?.[qId] === fq.ans) ? ' is-correct' : ' is-wrong';
     } else if (sess.answers?.[qId] !== undefined) {
       cls += ' answered';
     }
@@ -1725,7 +1800,7 @@ document.getElementById('btn-sess-submit').addEventListener('click', async () =>
       correct += 1;
     } else {
       const existing = state.mistakes[qId];
-      if (!existing || existing._deleted) {
+      if (!existing || existing._deleted || existing.displayIssue) {
         state.mistakes[qId] = { qId, userAns: sess.answers?.[qId], reason: '待归因', savedAt: TODAY_ISO, timeSec: sess.timeSec?.[qId] || 0, updatedAt: Date.now() };
       }
     }
@@ -1792,8 +1867,9 @@ function drawStrokeOnCtx(ctx, s) {
 }
 
 function redrawCardCanvas(qId) {
-  const canvas = document.querySelector(`canvas[data-canvas-qid="${qId}"]`);
-  if (!canvas) return;
+  document.querySelectorAll('canvas[data-canvas-qid="' + CSS.escape(qId) + '"]').forEach(canvas => {
+  if (!state.drafts[qId]?.length && !canvas.dataset.used) return;
+  canvas.dataset.used = '1';
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1803,35 +1879,51 @@ function redrawCardCanvas(qId) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  (state.drafts[qId] || []).forEach(s => drawStrokeOnCtx(ctx, s));
+  (state.drafts[qId] || []).forEach(s => {
+    ctx.save();
+    if (s.w && s.h) ctx.scale(w / s.w, h / s.h);
+    drawStrokeOnCtx(ctx, s);
+    ctx.restore();
+  });
+  });
 }
 
 function initCardCanvases() {
-  document.querySelectorAll('#sess-feed .q-card').forEach(card => {
+  inkTarget = null;
+  inkObserver?.disconnect();
+  inkObserver = new ResizeObserver(entries => entries.forEach(en => redrawCardCanvas(en.target.dataset.qid)));
+  document.querySelectorAll('#sess-feed .q-card, #sess-feed .mat-ink').forEach(card => {
     const qId = card.dataset.qid;
     const canvas = card.querySelector('.card-draft-canvas');
     if (!canvas) return;
     redrawCardCanvas(qId);
 
-    let drawing = false, curStroke = null;
+    inkObserver.observe(card);
+    let drawing = false, curStroke = null, penId = null;
     // Prevent Safari from scrolling when Apple Pencil touches the card in draft mode
     card.addEventListener('touchstart', e => {
       if (!draftMode) return;
-      const t = e.touches && e.touches[0];
+      if (e.target.closest('.q-tool-btn, [data-read-again], .paper-fail')) return;
+      const t = e.changedTouches?.[0] || e.touches?.[0];
       if (!penOnly || (t && t.touchType === 'stylus')) e.preventDefault();
     }, { passive: false });
 
     card.addEventListener('pointerdown', e => {
       if (!draftMode) return;
       if (penOnly && e.pointerType === 'touch') return; // Finger scrolls & taps options!
-      if (e.target.closest('.q-tool-btn')) return;
+      if (drawing || e.target.closest('.q-tool-btn, [data-read-again], .paper-fail') || e.button !== 0) return;
       e.preventDefault();
       try { card.setPointerCapture(e.pointerId); } catch {}
-      activeVisibleQId = qId;
+      inkTarget = qId;
+      penId = e.pointerId;
+      canvas.dataset.used = '1';
+      redrawCardCanvas(qId);
+      if (card.classList.contains('q-card')) activeVisibleQId = qId;
       const rect = canvas.getBoundingClientRect();
       const p = e.pressure && e.pressure > 0 ? (0.72 + e.pressure * 0.55) : 1;
       drawing = true;
       curStroke = {
+        ...(card.classList.contains('mat-ink') ? { w:canvas.clientWidth, h:canvas.clientHeight } : {}),
         color: penColor, width: isEraser ? 22 : Number((penWidth * p).toFixed(2)),
         alpha: isEraser ? 1 : penAlpha, erase: isEraser,
         points: [[Math.round(e.clientX - rect.left), Math.round(e.clientY - rect.top)]]
@@ -1839,7 +1931,7 @@ function initCardCanvases() {
     });
 
     card.addEventListener('pointermove', e => {
-      if (!drawing || !curStroke) return;
+      if (!drawing || !curStroke || e.pointerId !== penId) return;
       if (penOnly && e.pointerType === 'touch') return;
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
@@ -1848,19 +1940,20 @@ function initCardCanvases() {
       drawStrokeOnCtx(canvas.getContext('2d'), curStroke);
     });
 
-    const endDraw = () => {
-      if (!drawing || !curStroke) return;
+    const endDraw = e => {
+      if (!drawing || !curStroke || e.pointerId !== penId) return;
       drawing = false;
       if (curStroke.points.length > 1) {
         if (!state.drafts[qId]) state.drafts[qId] = [];
         state.drafts[qId].push(curStroke);
         redoStacks[qId] = [];
-        saveState();
+        changedInk(qId);
       }
       curStroke = null;
     };
     card.addEventListener('pointerup', endDraw);
     card.addEventListener('pointercancel', endDraw);
+    card.addEventListener('lostpointercapture', endDraw);
   });
 }
 
@@ -1888,21 +1981,21 @@ document.querySelectorAll('.pen-swatch').forEach(sw => sw.addEventListener('clic
 document.getElementById('btn-eraser').addEventListener('click', e => { isEraser = !isEraser; e.target.classList.toggle('active', isEraser); });
 document.getElementById('btn-pen-only').addEventListener('click', () => { penOnly = !penOnly; syncDraftClasses(); });
 document.getElementById('btn-undo-stroke').addEventListener('click', () => {
-  if (!activeVisibleQId || !state.drafts[activeVisibleQId]?.length) return;
-  const popped = state.drafts[activeVisibleQId].pop();
-  if (!redoStacks[activeVisibleQId]) redoStacks[activeVisibleQId] = [];
-  redoStacks[activeVisibleQId].push(popped);
-  saveState(); redrawCardCanvas(activeVisibleQId);
+  if (!(inkTarget || activeVisibleQId) || !state.drafts[(inkTarget || activeVisibleQId)]?.length) return;
+  const popped = state.drafts[(inkTarget || activeVisibleQId)].pop();
+  if (!redoStacks[(inkTarget || activeVisibleQId)]) redoStacks[(inkTarget || activeVisibleQId)] = [];
+  redoStacks[(inkTarget || activeVisibleQId)].push(popped);
+  changedInk(inkTarget || activeVisibleQId);
 });
 document.getElementById('btn-redo-stroke').addEventListener('click', () => {
-  if (!activeVisibleQId || !redoStacks[activeVisibleQId]?.length) return;
-  if (!state.drafts[activeVisibleQId]) state.drafts[activeVisibleQId] = [];
-  state.drafts[activeVisibleQId].push(redoStacks[activeVisibleQId].pop());
-  saveState(); redrawCardCanvas(activeVisibleQId);
+  if (!(inkTarget || activeVisibleQId) || !redoStacks[(inkTarget || activeVisibleQId)]?.length) return;
+  if (!state.drafts[(inkTarget || activeVisibleQId)]) state.drafts[(inkTarget || activeVisibleQId)] = [];
+  state.drafts[(inkTarget || activeVisibleQId)].push(redoStacks[(inkTarget || activeVisibleQId)].pop());
+  changedInk(inkTarget || activeVisibleQId);
 });
 document.getElementById('btn-clear-draft').addEventListener('click', () => {
-  if (!activeVisibleQId) return;
-  state.drafts[activeVisibleQId] = []; saveState(); redrawCardCanvas(activeVisibleQId);
+  if (!(inkTarget || activeVisibleQId)) return;
+  state.drafts[(inkTarget || activeVisibleQId)] = []; redoStacks[inkTarget || activeVisibleQId] = []; changedInk(inkTarget || activeVisibleQId);
 });
 window.addEventListener('resize', () => {
   if (curSessionId) document.querySelectorAll('canvas[data-canvas-qid]').forEach(c => redrawCardCanvas(c.dataset.canvasQid));
@@ -2007,7 +2100,7 @@ document.getElementById('btn-export-history-csv').addEventListener('click', () =
    ========================================================= */
 function renderMistakes() {
   const box = document.getElementById('mistakes-list');
-  const entries = Object.entries(state.mistakes || {}).filter(([, m]) => m && !m._deleted);
+  const entries = Object.entries(state.mistakes || {}).filter(([, m]) => m && !m._deleted && !m.displayIssue);
   if (!entries.length) { box.innerHTML = `<div class="card" style="text-align:center;padding:40px 20px;color:var(--text-2);">暂无错题记录</div>`; return; }
   const letters = ['A', 'B', 'C', 'D'], reasons = ['待归因', '知识缺口', '读题失误', '计算误差', '时间不够'];
   const allMap = new Map(getAllQuestions(true).map(q => [q.id, q]));
@@ -2019,7 +2112,8 @@ function renderMistakes() {
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="tag tag-red">${escHtml(q.module)}</span><span class="tag">${escHtml(q.source)}</span>${(state.drafts[k]||[]).length?'<span class="tag tag-blue">含草稿</span>':''}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-tonal" data-aidiag="${k}">AI 分析</button><button class="btn btn-sm" data-delm="${k}">移出</button></div>
       </div>
-      <div style="font-weight:600;margin-bottom:8px;">${escHtml(q.stem)}</div>
+      <div style="font-weight:600;margin-bottom:8px;">${q.module === '言语理解' ? examTextHtml(q.stem) : escHtml(q.stem)}</div>
+      ${q.module === '言语理解' ? q.opts.map((opt,i) => '<div style="margin:4px 0">' + letters[i] + '　' + escHtml(opt) + '</div>').join('') : ''}
       <div style="font-size:13.5px;margin-bottom:10px;">你的选择：<b style="color:var(--red);">${m.userAns!==undefined?letters[m.userAns]:'未作答'}</b> · 正确答案：<b style="color:var(--green);">${fq.ans!==undefined?letters[fq.ans]:'—'}</b><br><span style="color:var(--text-2);">${escHtml(fq.explain || '')}</span></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="font-size:12.5px;color:var(--text-2);">错因：</span>${reasons.map(r => `<button class="chip ${m.reason===r?'active':''}" style="padding:3px 10px;font-size:12px;" data-mk="${k}" data-r="${r}">${r}</button>`).join('')}</div>
     </div>`;
@@ -2033,12 +2127,12 @@ function renderMistakes() {
   }));
 }
 document.getElementById('btn-drill-mistakes').addEventListener('click', () => {
-  const ids = Object.entries(state.mistakes || {}).filter(([, m]) => m && !m._deleted).map(([k]) => k);
+  const ids = Object.entries(state.mistakes || {}).filter(([, m]) => m && !m._deleted && !m.displayIssue).map(([k]) => k);
   if (!ids.length) return toast('错题本为空');
   createAndOpenSession({ title: `错题本专项重练（${Math.min(15, ids.length)}题）`, mode: 'exam', scope: { fromMistakes: true }, qIds: ids.slice(0, 15) });
 });
 document.getElementById('btn-export-mistakes').addEventListener('click', () => {
-  const active = Object.fromEntries(Object.entries(state.mistakes || {}).filter(([, m]) => m && !m._deleted));
+  const active = Object.fromEntries(Object.entries(state.mistakes || {}).filter(([, m]) => m && !m._deleted && !m.displayIssue));
   navigator.clipboard?.writeText(JSON.stringify(active, null, 2)).then(() => toast('已复制错题 JSON'));
 });
 
@@ -2080,7 +2174,7 @@ function buildPracticeSummaryForAI() {
 
   const allMap = new Map(getAllQuestions(true).map(q => [q.id, q]));
   const wrongLines = Object.entries(state.mistakes || {})
-    .filter(([, m]) => m && !m._deleted).slice(0, 15)
+    .filter(([, m]) => m && !m._deleted && !m.displayIssue).slice(0, 15)
     .map(([k, m]) => { const q = allMap.get(k); return `${k}(${q?.module||''},错因:${m.reason||'待归因'})`; }).join('、') || '无';
 
   const active = state.practice.sessions.find(s => s.id === state.practice.activeSessionId && !s.submitted && !s._deleted);
@@ -2292,8 +2386,8 @@ function getSyncStatePayload() {
   };
 }
 function getTrimmedDrafts() {
-  const entries = Object.entries(state.drafts || {}).filter(([, strokes]) => Array.isArray(strokes) && strokes.length > 0);
-  return Object.fromEntries(entries.slice(-300));
+  const entries = Object.entries(state.drafts || {}).filter(([, strokes]) => Array.isArray(strokes));
+  return Object.fromEntries(entries);
 }
 
 function b64EncodeUnicode(str) {
@@ -2358,6 +2452,10 @@ async function ghGetWithMeta(repoPath, useEtag = false) {
 
 async function ghPutJsonSafe(repoPath, mergeFn, msg, attempt = 0) {
   const cur = await ghGetWithMeta(repoPath, false);
+  if (!cur.missing && !cur.text) {
+    cur.text = await ghGetRaw(repoPath);
+    if (!cur.text) throw new Error('云端文件未读完整，已暂停写入');
+  }
   const remoteObj = (!cur.missing && cur.text) ? JSON.parse(cur.text) : null;
   const finalObj = mergeFn(remoteObj);
   const body = { message: msg, content: b64EncodeUnicode(JSON.stringify(finalObj)) };
@@ -2440,10 +2538,11 @@ async function loadPrivateBank(force = false) {
     const allQs = [];
     for (const p of (manifest.papers || [])) {
       const pRaw = await ghGetRaw(p.file);
-      if (!pRaw) continue;
+      if (!pRaw) throw new Error('试卷下载不完整，保留原题库');
       const qs = JSON.parse(pRaw);
       qs.forEach(q => allQs.push({ ...q, paper: p.id, source: q.source || p.name, year: q.year || p.year, sealed: !!p.sealed }));
     }
+    if (manifest.totalQuestions && allQs.length !== manifest.totalQuestions) throw new Error('题量不匹配，保留原题库');
     let zy = [], lessons = [], plans = [];
     if (manifest.zongyingFile) {
       const zRaw = await ghGetRaw(manifest.zongyingFile);
@@ -2466,7 +2565,7 @@ async function loadPrivateBank(force = false) {
     recomputeQStats(state);
     renderCalendar();
     renderPracticeHome();
-    if (force) toast(`已同步私有题库：${allQs.length} 题 · ${lessons.length} 节课程`);
+    if (force) toast(`已同步私有题库：${allQs.filter(q => !q.unavailable).length} 题 · ${lessons.length} 节课程`);
   } catch (e) {
     if (force) toast('私有题库拉取失败：' + e.message);
   }
@@ -2488,16 +2587,25 @@ async function hydratePrivateImages(container) {
   for (const img of imgs) {
     const p = img.dataset.privSrc;
     if (!p) continue;
+    const failed = () => {
+      if (!img.isConnected || !img.parentElement || img.parentElement.querySelector('.paper-fail')) return;
+      const retry = document.createElement('button');
+      retry.className = 'btn paper-fail';
+      retry.textContent = '原图加载失败，点此重试';
+      retry.onclick = () => { retry.remove(); privImgCache.delete(p); hydratePrivateImages(img.parentElement); };
+      img.after(retry);
+    };
+    img.onerror = failed;
     if (privImgCache.has(p)) { img.src = privImgCache.get(p); continue; }
     try {
       const res = await fetch(`https://api.github.com/repos/${cloudCfg.repo}/contents/${p}`, {
         headers: { 'Authorization': 'Bearer ' + cloudCfg.token, 'Accept': 'application/vnd.github.raw+json' }
       });
-      if (!res.ok) continue;
+      if (!res.ok) { failed(); continue; }
       const url = URL.createObjectURL(await res.blob());
       privImgCache.set(p, url);
       img.src = url;
-    } catch {}
+    } catch { failed(); }
   }
 }
 
@@ -2515,7 +2623,16 @@ async function cloudPush(silent = true) {
         return getSyncStatePayload();
       }, `Sync state ${new Date().toISOString()}`);
       if (mergedPayload) renderCalendar();
-      await ghPutJson('sync/drafts.json', getTrimmedDrafts(), `Sync drafts ${new Date().toISOString()}`);
+      const pending = new Map(pendingInk);
+      if (pending.size) {
+        await ghPutJsonSafe('sync/drafts.json', remote => {
+          const merged = { ...getTrimmedDrafts(), ...(remote || {}) };
+          for (const id of pending.keys()) merged[id] = state.drafts[id] || [];
+          return merged;
+        }, 'Sync annotated sections ' + new Date().toISOString());
+        for (const [id, flag] of pending) if (pendingInk.get(id) === flag) pendingInk.delete(id);
+        storeInkQueue(); saveState(true);
+      }
     } else {
       await gistPush();
     }
@@ -2545,6 +2662,7 @@ async function cloudPull(force = false) {
       state = mergeStates(state, remote);
       saveState(true);
       updateCountdown(); renderCalendar();
+      if (curSessionId && remoteDrafts) document.querySelectorAll('canvas[data-canvas-qid]').forEach(c => redrawCardCanvas(c.dataset.canvasQid));
       if (document.getElementById('view-memo').classList.contains('active')) renderMemo();
       if (document.getElementById('view-practice').classList.contains('active') && !curSessionId) renderPracticeHome();
       if (document.getElementById('view-history').classList.contains('active')) renderHistory();

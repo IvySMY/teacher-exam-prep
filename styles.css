@@ -514,26 +514,41 @@ body.in-session .content { padding: 0 !important; max-width: 100% !important; }
 }
 .q-explain-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
 
-/* Material Group (Data Analysis) */
-.mat-group { display: grid; gap: 16px; }
-.mat-box {
-  background: #fbfcfe; border: 1px solid #d2e0f5; border-radius: var(--radius-md);
-  padding: 14px 16px; font-size: 14.5px; line-height: 1.65;
-}
-.mat-box-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; color: var(--blue); }
-.mat-box.collapsed .mat-box-body { display: none; }
-.mat-questions { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-@media (min-width: 901px) {
-  .sess-feed.has-mat { max-width: 1180px; }
-  .mat-group { grid-template-columns: minmax(320px, 44%) 1fr; align-items: start; }
-  .mat-box { position: sticky; top: 68px; max-height: calc(100vh - 140px); overflow-y: auto; }
+/* V10: one scrolling page and an ink layer for each paragraph, table or chart. */
+.mat-group { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mat-box { background: var(--surface); border: 1px solid #c6d8f4; border-radius: var(--radius-md); padding: 14px 16px; }
+.mat-box-head { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; color:var(--blue); font-size:13px; font-weight:700; }
+.mat-box-head span { margin-right:auto; }
+.mat-box.collapsed .mat-box-body { display:none; }
+.mat-questions { display:flex; flex-direction:column; gap:16px; min-width:0; }
+.mat-box, .q-card { scroll-margin-top:120px; }
+.mat-ink { position:relative; padding:6px 0; line-height:1.8; font-size:16px; }
+.mat-ink > img { width:100%; }
+.reading-text { white-space:pre-line; margin:0; text-indent:2em; }
+.reading-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:clamp(12px,1.8vw,15px); text-align:center; font-variant-numeric:tabular-nums; line-height:1.45; }
+.reading-table caption { font-weight:650; padding:10px 0; font-size:16px; }
+.reading-table th, .reading-table td { padding:8px 4px; border:1px solid #bacad9; overflow-wrap:anywhere; }
+.reading-table th:first-child { width:24%; }
+.reading-table thead th { white-space:pre-line; color:#173f70; background:#eaf2ff; }
+.reading-table tbody th { font-weight:500; }
+.reading-table tbody tr:nth-child(even) { background:#f4f8fd; }
+.reading-table tbody tr:hover { background:#fff5d6; }
+.paper-slice { width:100%; overflow:hidden; position:relative; background:white; }
+.paper-slice img { position:absolute; height:auto; max-width:none; }
+.exam-gap { display:inline-block; position:relative; width:4em; margin:0 .18em; height:1.24em; vertical-align:baseline; border-bottom:2px solid #235fba; background:#edf4ff; border-radius:4px 4px 0 0; }
+.exam-gap small { position:absolute; top:0; left:3px; font:600 10px/1.4 system-ui; color:#416898; }
+.opt-list.compact { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.opt-list.compact .opt-btn { justify-content:center; padding:6px; }
+.paper-fail { position:relative; padding:9px; color:var(--red); background:white; }
+body.draft-on .mat-ink, body.draft-on .q-card { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+body.draft-on .q-card-head { position:relative; z-index:12; }
+@media (max-width:540px) {
+ .mat-box { padding:10px 7px; }
+ .reading-table th, .reading-table td { padding:6px 1px; }
+ .q-card-num { flex-wrap:wrap; font-size:14px; }
+ .q-card { padding:12px; }
 }
-@media (max-width: 900px) {
-  .mat-box { position: sticky; top: 52px; z-index: 20; max-height: 40vh; overflow-y: auto; box-shadow: var(--shadow-1); }
-  .mat-box.collapsed { max-height: none; }
-}
-
 /* Segmented Per-Card Draft Canvas */
 .card-draft-canvas {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -713,3 +728,8 @@ body.draft-on.draft-pen-only .card-draft-canvas { pointer-events: none; }
 .lesson-pdf button { margin-top: 8px; }
 .today-task-item button.mini-box { padding: 0; cursor: pointer; position: relative; }
 .today-task-item button.mini-box::before { content: ""; position: absolute; inset: -8px; }
+
+body.draft-on .paper-fail, body.draft-on [data-read-again] { position:relative; z-index:12; }
+.mat-ink .paper-slice { margin:0; }
+.paper-slice + .opt-list { margin-top:12px; }
+.opt-btn span:last-child { white-space:pre-wrap; overflow-wrap:anywhere; }
