@@ -820,3 +820,10 @@ body.draft-finger .session-overlay { touch-action:manipulation; }
 .mini-lesson details { padding:8px 12px; border-radius:10px; background:var(--surface-blue); }
 .mini-lesson summary { cursor:pointer; font-weight:600; color:var(--blue); }
 .mini-footer { display:flex; justify-content:space-between; margin-top:10px; }
+
+.paper-slice img.exam-graphic { position:static; display:block; width:100%; height:auto; }
+#memo-stage { scroll-margin-top:78px; }
+.fc-step { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; }
+.fc-step button:disabled { opacity:.38; cursor:default; }
+.fc-cue { padding:12px 14px; border-radius:10px; background:#eaf3ff; color:#184985; line-height:1.65; margin:12px 0; }
+.fc-cue b { padding-right:8px; }

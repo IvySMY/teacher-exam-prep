@@ -155,7 +155,45 @@ const MODULES_ORDER = ['常识判断', '言语理解', '数量关系', '判断�
 const STORE_KEY = 'ivy_workspace_v4';
 const CLOUD_KEY = 'ivy_cloud_sync_cfg_v2';
 const LEGACY_CLOUD_KEY = 'ivy_cloud_sync_cfg_v1';
-const BANK_CACHE_KEY = 'ivy_private_bank_cache_v8';
+// Cache only versioned, self-contained exam data. Never store a token or drafts here.
+async function bankCache(repo, snapshot) {
+  if (!repo || typeof indexedDB === 'undefined') return;
+  return new Promise(resolve => {
+    const req = indexedDB.open('ivy-exam-bank', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('snapshots');
+    req.onerror = req.onblocked = () => resolve();
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const tx = db.transaction('snapshots', snapshot ? 'readwrite' : 'readonly');
+        const store = tx.objectStore('snapshots');
+        const op = snapshot ? store.put(snapshot, repo) : store.get(repo);
+        tx.oncomplete = () => resolve(op.result);
+        tx.onabort = tx.onerror = () => resolve();
+      } catch { resolve(); } finally { db.close(); }
+    };
+  });
+}
+
+function resolveReadings(questions) {
+  const byId = new Map(questions.map(q => [q.id, q]));
+  for (const q of questions) {
+    if (q.readingRef) {
+      const ref = byId.get(q.readingRef);
+      if (!ref?.reading?.length || ref.groupId !== q.groupId || ref.paper !== q.paper || ref.readingRef) throw new Error('共用材料关联错误');
+      q.reading = ref.reading;
+    }
+    if (q.unavailable) continue;
+    const invalid = !q.stem?.trim() || q.opts?.length !== 4 || q.opts.some(opt => !opt.trim()) ||
+      ((q.groupId || q.module === '资料分析') && !q.reading?.length) ||
+      (q.lettersOnly && !q.facsimile?.length && !q.figures?.length) ||
+      (q.kp === '逻辑填空' && !/_{2,}/.test(q.stem)) ||
+      (q.reading || []).some(r => r.rows ? !r.rows.length || r.rows.some(row => row.length !== r.head.length) : !r.slice && !r.text);
+    if (invalid) throw new Error(q.id + ' 题干、选项或材料不完整');
+    const figures = [...(q.figures || []), ...(q.facsimile || []), ...(q.reading || []).flatMap(r => r.slice ? [r.slice] : [])];
+    if (q.matImages?.length || figures.some(s => !s[0]?.startsWith('data:image/jpeg;base64,'))) throw new Error('题图版本不完整，请重试同步');
+  }
+}
 const SYNC_FILENAME = 'teacher-exam-prep-sync.json';
 
 let defaultCards = [];
@@ -231,10 +269,10 @@ function mergeFutureWeekPlans(s) {
   if (!Array.isArray(s.dailyTodos)) s.dailyTodos = [];
   [NEXT_WEEK_KEY, THIRD_WEEK_KEY].forEach(wk => {
     if (!s.events.some(e => e.weekKey === wk)) {
-      DEFAULT_STUDY_EVENTS.filter(e => e.weekKey === wk).forEach(e => s.events.push({ ...e, updatedAt: 1 }));
+      DEFAULT_STUDY_EVENTS.filter(e => e.weekKey === wk && !s.events.some(v => v.id === e.id)).forEach(e => s.events.push({ ...e, updatedAt: 1 }));
     }
     if (!s.dailyTodos.some(t => t.weekKey === wk)) {
-      DEFAULT_DAILY_TODOS.filter(t => t.weekKey === wk).forEach(t => s.dailyTodos.push({ ...t, updatedAt: 1 }));
+      DEFAULT_DAILY_TODOS.filter(t => t.weekKey === wk && !s.dailyTodos.some(v => v.id === t.id)).forEach(t => s.dailyTodos.push({ ...t, updatedAt: 1 }));
     }
   });
 }
@@ -346,6 +384,11 @@ function mergeStates(local, remote) {
     merged.drafts = { ...(local.drafts || {}), ...remote.drafts };
     for (const id of pendingInk.keys()) merged.drafts[id] = local.drafts[id] || [];
   }
+  // Exact routes are curriculum metadata, independent of the latest check mark on this device.
+  const routes = new Map([...(remote.dailyTodos || []), ...(remote.events || [])].filter(t => t.link?.cardIds).map(t => [t.id,t.link]));
+  for (const t of [...merged.dailyTodos,...merged.events]) {
+    if (routes.has(t.id) && !t.link?.cardIds) t.link = routes.get(t.id);
+  }
   merged.cards = mergeDefaultCards(merged.cards);
   recomputeQStats(merged);
   return merged;
@@ -401,7 +444,7 @@ document.getElementById('countdown-chip').addEventListener('click', () => {
 
 function updateBadges() {
   const now = Date.now();
-  const due = (state.cards || []).filter(c => !c._deleted && (!c.due || c.due <= now)).length;
+  const due = getActiveCards().filter(c => isCardDue(c, now)).length;
   const bd = document.getElementById('badge-due');
   bd.textContent = due; bd.classList.toggle('hidden', due === 0);
   const mc = Object.values(state.mistakes || {}).filter(m => !m._deleted && !m.displayIssue).length;
@@ -467,7 +510,7 @@ function getEventsForDayObj(dObj) {
 }
 
 function getTodosForDayObj(dObj) {
-  return (state.dailyTodos || []).filter(t => !t._deleted && (t.weekKey || INITIAL_WEEK_KEY) === dObj.weekKey && t.day === dObj.day);
+  return (state.dailyTodos || []).filter(t => !t._deleted && (t.weekKey || INITIAL_WEEK_KEY) === dObj.weekKey && t.day === dObj.day).sort((a,b) => (b.pinOrder || 0) - (a.pinOrder || 0));
 }
 
 function getLinkBtnLabel(link) {
@@ -477,7 +520,7 @@ function getLinkBtnLabel(link) {
   if (link.type === 'miniLesson') return '打开讲练';
   if (link.type === 'lesson') return lessonHasPdf(link) ? '打开讲义' : '查看讲义';
   if (link.type === 'essay') return '开始手写';
-  if (link.type === 'memo') return '去背卡';
+  if (link.type === 'memo') return link.cardIds?.length ? '背 ' + link.cardIds.length + ' 张' : '去背卡';
   return '去完成';
 }
 
@@ -554,10 +597,14 @@ function launchTaskLink(link, ctx = {}) {
   } else if (link.type === 'essay') {
     openEssayTaskModal(link, ctx);
   } else if (link.type === 'memo') {
-    if (link.cat) memoFilter = { type: 'cat', value: link.cat, label: link.cat };
+    if (link.cardIds?.length) {
+      memoFilter = { type:'ids', ids:link.cardIds, label:link.label || '本次背诵' };
+      memoQMode = 'all';
+    } else if (link.cat) memoFilter = { type: 'cat', value: link.cat, label: link.cat };
     else if (link.group) memoFilter = { type: 'group', value: link.group, label: link.group };
     memoIdx = 0;
     switchTab('memo');
+    requestAnimationFrame(() => document.getElementById('memo-stage').scrollIntoView({block:'start'}));
   }
 }
 
@@ -789,9 +836,9 @@ function renderTodayCard() {
   const todos = getTodosForDayObj(todayObj);
   const items = [
     ...userEvs.map(e => ({ kind:'ev', id:e.id, text:`${e.start}–${e.end} ${e.title}`, done:e.done, tag:e.cat==='essay'?'综应':e.cat==='health'?'运动':'职测', link:e.link || null, score:e.scoreSummary || '' })),
-    ...todos.map(t => ({ kind:'td', id:t.id, text:t.text, done:t.done, tag:'待办', link:t.link || null, score:'' }))
+    ...todos.map(t => ({ kind:'td', id:t.id, pinOrder:t.pinOrder, text:t.text, done:t.done, tag:'待办', link:t.link || null, score:'' }))
   ];
-  const core = items.slice(0, 3);
+  const core = items.sort((a,b) => (b.pinOrder || 0) - (a.pinOrder || 0)).slice(0, 3);
   const extraCount = Math.max(0, items.length - 3);
   const doneCnt = items.filter(x => x.done).length;
   const box = document.getElementById('today-summary-card');
@@ -804,7 +851,7 @@ function renderTodayCard() {
     </div>
     ${core.length ? `<div class="today-tasks">${core.map((it, idx) => `
       <div class="today-task-item ${it.done?'done':''}" data-tkind="${it.kind}" data-tid="${it.id}">
-        ${lessonHasPdf(it.link) || it.link?.type === 'miniLesson'
+        ${lessonHasPdf(it.link) || it.link?.type === 'miniLesson' || it.link?.cardIds?.length
           ? `<button class="mini-box" aria-label="标记完成" aria-pressed="${!!it.done}">${it.done?'✓':''}</button>`
           : `<span class="mini-box">${it.done?'✓':''}</span>`}
         <div style="flex:1;min-width:0;">
@@ -821,7 +868,7 @@ function renderTodayCard() {
       <span>自由缓冲：午休与晚间 22:00 后默认留白</span>
     </div>`;
   box.querySelectorAll('.today-task-item').forEach((el, idx) => el.addEventListener('click', e => {
-    if ((lessonHasPdf(core[idx].link) || core[idx].link?.type === 'miniLesson') && !e.target.closest('.mini-box')) {
+    if ((lessonHasPdf(core[idx].link) || core[idx].link?.type === 'miniLesson' || core[idx].link?.cardIds?.length) && !e.target.closest('.mini-box')) {
       launchTaskLink(core[idx].link, core[idx].kind === 'ev' ? { eventId: core[idx].id } : { todoId: core[idx].id });
       return;
     }
@@ -867,7 +914,11 @@ function renderCalendar() {
   });
   const alldayRow = document.getElementById('cal-allday-row');
   alldayRow.innerHTML = alldayHtml;
-  alldayRow.querySelectorAll('.cal-check-chip').forEach(el => el.addEventListener('click', () => toggleDailyTodo(el.dataset.todo)));
+  alldayRow.querySelectorAll('.cal-check-chip').forEach(el => el.addEventListener('click', e => {
+    const td = state.dailyTodos.find(t => t.id === el.dataset.todo);
+    if (td?.link?.cardIds?.length && !e.target.closest('.mini-box')) return launchTaskLink(td.link, {todoId:td.id});
+    toggleDailyTodo(el.dataset.todo);
+  }));
   alldayRow.querySelectorAll('[data-tdlaunch]').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
     const td = (state.dailyTodos || []).find(t => t.id === btn.dataset.tdlaunch);
@@ -1008,10 +1059,21 @@ document.querySelectorAll('#planner-mode .seg-btn').forEach(b => b.addEventListe
    6. MEMO (FSRS CLOZE CARDS)
    ========================================================= */
 let memoFilter = { type:'all', value:'全部', label:'全部知识点' }, memoQMode = 'due', memoIdx = 0;
-function getActiveCards() { return (state.cards || []).filter(c => !c._deleted); }
+function isCardDue(c, now) {
+  return (!c.optIn || c.reps > 0) && (!c.due || c.due <= now);
+}
+function getActiveCards() {
+  const cards = (state.cards || []).filter(c => !c._deleted);
+  const retired = new Set(cards.flatMap(c => c.supersedes || []));
+  return cards.filter(c => !retired.has(c.id));
+}
 function getMemoFiltered() {
+  if (memoFilter.type === 'ids') {
+    const cards = new Map(getActiveCards().map(c => [c.id,c]));
+    return memoFilter.ids.map(id => cards.get(id)).filter(Boolean);
+  }
   const now = Date.now();
-  return getActiveCards().filter(c => (memoFilter.type === 'all' || (memoFilter.type === 'group' && (c.group || '其他') === memoFilter.value) || (memoFilter.type === 'cat' && c.cat === memoFilter.value)) && (memoQMode !== 'due' || !c.due || c.due <= now));
+  return getActiveCards().filter(c => (memoFilter.type === 'all' || (memoFilter.type === 'group' && (c.group || '其他') === memoFilter.value) || (memoFilter.type === 'cat' && c.cat === memoFilter.value)) && (memoQMode !== 'due' || isCardDue(c, now)));
 }
 function renderMemoNav() {
   const active = getActiveCards();
@@ -1032,7 +1094,7 @@ function renderMemoNav() {
   });
   const nav = document.getElementById('memo-side-nav'); nav.innerHTML = navHtml;
   nav.querySelectorAll('.side-link').forEach(b => b.addEventListener('click', () => { memoFilter = { type:b.dataset.mtype, value:b.dataset.mval, label:b.dataset.mlbl }; memoIdx = 0; renderMemo(); }));
-  const msel = document.getElementById('memo-mobile-select'); msel.innerHTML = optHtml;
+  const msel = document.getElementById('memo-mobile-select'); msel.innerHTML = (memoFilter.type === 'ids' ? '<option disabled selected>日程指定卡片</option>' : '') + optHtml;
   msel.onchange = () => { const [type, value, label] = msel.value.split('|'); memoFilter = { type, value, label }; memoIdx = 0; renderMemo(); };
 }
 function renderClozeLines(rawText) {
@@ -1042,46 +1104,69 @@ function renderClozeLines(rawText) {
 }
 function renderMemo() {
   const now = Date.now(), active = getActiveCards();
-  document.getElementById('st-due').textContent = active.filter(c => !c.due || c.due <= now).length;
+  document.getElementById('st-due').textContent = active.filter(c => isCardDue(c, now)).length;
   document.getElementById('st-mastered').textContent = active.filter(c => (c.stability || 0) >= 6).length;
   document.getElementById('st-total').textContent = active.length;
   document.getElementById('st-reviewed').textContent = state.reviewedToday;
   document.getElementById('memo-cur-heading').textContent = memoFilter.label;
+
   renderMemoNav();
   const queue = getMemoFiltered(), stage = document.getElementById('memo-stage');
+  const direct = memoFilter.type === 'ids';
+  document.querySelectorAll('#memo-queue-mode .seg-btn').forEach(x => x.classList.toggle('active', !direct && x.dataset.qmode === memoQMode));
+  if (direct && queue.length !== memoFilter.ids.length) {
+    stage.innerHTML = '<div class="flashcard">正在等待指定卡片。若未出现，请用「私有同步」重新拉取。<button class="btn" id="memo-back">回日历</button></div>';
+    stage.querySelector('#memo-back').onclick = () => switchTab('planner');
+    return;
+  }
   if (!queue.length) {
-    stage.innerHTML = `<div class="flashcard" style="text-align:center;padding:40px 24px;"><div style="font-size:17px;font-weight:700;margin-bottom:14px;">当前队列已全部背完</div><button class="btn btn-tonal" id="btn-switch-all">切换到「浏览全部」</button></div>`;
+    stage.innerHTML = `<div class="flashcard" style="text-align:center;padding:40px 24px;"><div style="font-size:17px;font-weight:700;margin-bottom:14px;">当前没有到期卡片</div><button class="btn btn-tonal" id="btn-switch-all">浏览本组全部卡片</button></div>`;
     document.getElementById('btn-switch-all').addEventListener('click', () => { memoQMode = 'all'; document.querySelectorAll('#memo-queue-mode .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.qmode === 'all')); renderMemo(); });
     return;
   }
   if (memoIdx >= queue.length) memoIdx = 0;
   const card = queue[memoIdx];
-  stage.innerHTML = `<div class="flashcard">
+  stage.innerHTML = `<div class="flashcard" data-card-id="${escHtml(card.id)}">
     <div class="fc-top">
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span class="tag ${(card.group||'').includes('职测')?'tag-blue':'tag-purple'}">${escHtml(card.cat)}</span><span class="tag">${escHtml(card.source)}</span><span class="tag">${memoIdx+1} / ${queue.length}</span></div>
-      <div style="display:flex;gap:6px;"><button class="btn btn-sm" id="btn-toggle-hint">提示</button><button class="btn btn-sm btn-tonal" id="btn-reveal-all">全部揭示</button></div>
+      <div style="display:flex;gap:6px;"><button class="btn btn-sm" id="btn-toggle-hint">${card.mnemonic ? "怎么用" : "提示"}</button><button class="btn btn-sm btn-tonal" id="btn-reveal-all">全部揭示</button></div>
     </div>
     <div class="fc-title">${escHtml(card.title)}</div>
     ${card.prompt ? `<div class="fc-prompt"><div class="fc-prompt-lbl">原题 / 材料情境</div>${escHtml(card.prompt)}</div>` : ''}
     <div class="fc-body">${renderClozeLines(card.text)}</div>
-    <div class="fc-hint" id="fc-hint"><b>记忆提示：</b>${escHtml(card.hint || '结合真题巩固记忆。')}</div>
+    ${card.mnemonic ? `<div class="fc-cue"><b>记法</b> ${escHtml(card.mnemonic)}</div>` : ''}
+    <div class="fc-hint" id="fc-hint"><b>${card.mnemonic ? "试一试　" : "记忆提示　"}</b>${escHtml(card.hint || '结合真题巩固记忆。')}</div>
     <div class="fsrs-row">
       <button class="fsrs-btn fsrs-again" data-rate="1"><div class="f-lbl">忘了</div><div class="f-int">${FSRS.preview(card,1)}</div></button>
       <button class="fsrs-btn fsrs-hard" data-rate="2"><div class="f-lbl">模糊</div><div class="f-int">${FSRS.preview(card,2)}</div></button>
       <button class="fsrs-btn fsrs-good" data-rate="3"><div class="f-lbl">记住</div><div class="f-int">${FSRS.preview(card,3)}</div></button>
       <button class="fsrs-btn fsrs-easy" data-rate="4"><div class="f-lbl">极熟</div><div class="f-int">${FSRS.preview(card,4)}</div></button>
     </div></div>`;
+  if (direct || queue.length > 1) {
+    stage.insertAdjacentHTML('beforeend', `<div class="fc-step">
+      <button class="btn btn-sm" id="memo-prev" ${memoIdx ? '' : 'disabled'}>上一张</button>
+      ${direct ? '<button class="btn btn-tonal" id="memo-back">回日历</button>' : ''}
+      <button class="btn btn-sm" id="memo-next" ${memoIdx + 1 >= queue.length ? 'disabled' : ''}>下一张</button></div>`);
+    stage.querySelector('#memo-prev').onclick = () => { memoIdx--; renderMemo(); };
+    stage.querySelector('#memo-next').onclick = () => { memoIdx++; renderMemo(); };
+    if (direct) stage.querySelector('#memo-back').onclick = () => switchTab('planner');
+  }
   stage.querySelectorAll('.cloze').forEach(sp => sp.addEventListener('click', () => sp.classList.toggle('revealed')));
   document.getElementById('btn-reveal-all').addEventListener('click', () => { const cs = stage.querySelectorAll('.cloze'); const allOpen = [...cs].every(c => c.classList.contains('revealed')); cs.forEach(c => c.classList.toggle('revealed', !allOpen)); });
   document.getElementById('btn-toggle-hint').addEventListener('click', () => document.getElementById('fc-hint').classList.toggle('show'));
   stage.querySelectorAll('.fsrs-btn').forEach(btn => btn.addEventListener('click', () => {
     const res = FSRS.schedule(card, Number(btn.dataset.rate));
     Object.assign(card, res); state.reviewedToday += 1; saveState();
+    if (direct && memoIdx + 1 === queue.length) {
+      toast('已到本组最后一张，可回日历勾选完成');
+      renderMemo(); return;
+    }
     if (memoQMode === 'all') memoIdx = (memoIdx + 1) % queue.length;
     toast(`${res.intervalLabel}复习`); renderMemo();
   }));
 }
 document.querySelectorAll('#memo-queue-mode .seg-btn').forEach(b => b.addEventListener('click', () => {
+  if (memoFilter.type === 'ids') memoFilter = {type:'all',value:'全部',label:'全部知识点'};
   memoQMode = b.dataset.qmode; memoIdx = 0;
   document.querySelectorAll('#memo-queue-mode .seg-btn').forEach(x => x.classList.toggle('active', x === b)); renderMemo();
 }));
@@ -1145,14 +1230,14 @@ document.querySelectorAll('#prac-subject-tabs .seg-btn').forEach(b => b.addEvent
 }));
 
 function renderPracticeHome() {
-  const unsealedAll = getAllQuestions(false);
+  const unsealedAll = drillPool(false);
   const totalAll = getAllQuestions(true).length;
   const tag = document.getElementById('bank-status-tag');
   if (privateQuestions.length > 0) {
-    tag.textContent = `V11 · 私有题库 ${privateQuestions.filter(q => !q.unavailable).length} 题`;
+    tag.textContent = `V12 · D 类真题 ${privateQuestions.filter(q => !q.unavailable).length} 题`;
     tag.className = 'tag tag-green';
   } else {
-    tag.textContent = `演示模式 · ${totalAll} 题（配置私有同步后解锁历年真题）`;
+    tag.textContent = cloudCfg.token && cloudCfg.mode === 'repo' ? '等待 D 类题库 · 若未加载请重新拉取' : `演示模式 · ${totalAll} 题（配置私有同步后解锁历年真题）`;
     tag.className = 'tag tag-amber';
   }
 
@@ -1248,7 +1333,7 @@ function renderPracticeHome() {
       startQuickDrill({ module: mod, kp, count: 10 });
     }));
   } else if (pracHomeTab === 'papers') {
-    const allWithSealed = getAllQuestions(true);
+    const allWithSealed = drillPool(true);
     const paperMap = new Map();
     allWithSealed.forEach(q => {
       if (!paperMap.has(q.paper)) paperMap.set(q.paper, { id: q.paper, name: q.source || q.paper, year: q.year || 0, qs: [], sealed: isPaperSealed(q.paper) });
@@ -1348,7 +1433,7 @@ function openCustomDrillModal() {
       </div>
       <div class="form-row"><label>题源</label>
         <select class="form-select" id="cd-src">
-          <option value="all">全部题源</option><option value="real">联考真题</option><option value="mock">模拟与自编</option><option value="ai">AI 题库</option>
+          <option value="all">全部题源</option><option value="real" ${privateQuestions.length || cloudCfg.token ? 'selected' : ''}>事业单位 D 类真题</option><option value="mock">模拟与自编</option><option value="ai">AI 题库</option>
         </select>
       </div>
     </div>
@@ -1388,9 +1473,14 @@ function openCustomDrillModal() {
 document.getElementById('btn-custom-drill').addEventListener('click', openCustomDrillModal);
 document.getElementById('btn-custom-drill-bottom').addEventListener('click', openCustomDrillModal);
 
+function drillPool(includeSealed) {
+  if (!cloudCfg.token && !privateQuestions.length) return getAllQuestions(includeSealed);
+  return privateQuestions.filter(q => !q.unavailable && (includeSealed || !q.sealed || state.unsealedPapers?.includes(q.paper)));
+}
+
 function startQuickDrill(opts = {}) {
   const excludeSealed = opts.excludeSealed !== false;
-  let pool = getAllQuestions(!excludeSealed);
+  let pool = opts.src && opts.src !== 'real' ? getAllQuestions(!excludeSealed) : drillPool(!excludeSealed);
   if (opts.module && opts.module !== 'all') pool = pool.filter(q => q.module === opts.module);
   if (opts.kp) pool = pool.filter(q => (q.kp || '综合考点') === opts.kp);
   if (opts.year && opts.year !== 'all') {
@@ -1427,7 +1517,7 @@ function startPaperSession(paperId, limit = 999) {
 function createAndOpenSession({ title, mode = 'exam', scope = {}, qIds = [] }) {
   const id = 'S-' + fmtISO(new Date()).replace(/-/g, '') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,7);
   const sess = {
-    id, title, mode, scope, qIds, layoutVersion: 11,
+    id, title, mode, scope, qIds, layoutVersion: 12,
     answers: {}, timeSec: {}, marks: {},
     startedAt: Date.now(), endedAt: null, updatedAt: Date.now(),
     totalSec: 0, submitted: mode === 'recite', correct: 0, total: qIds.length,
@@ -1597,16 +1687,19 @@ function examTextHtml(text) {
     '<span class="exam-gap" role="img" aria-label="填空 ' + (++n) + '"><small>' + n + '</small></span>');
 }
 
-function paperSlice(s) {
+function paperSlice(s, alt) {
   const [path, x, y, width, height, ratio] = s;
   if (![x,y,width,height,ratio].every(Number.isFinite) || width <= 0 || height <= 0) return '';
+  if (path.startsWith('data:image/jpeg;base64,') && !x && !y && width === 100 && height === 100) {
+    return `<div class="paper-slice"><img class="exam-graphic" src="${path}" alt="${escHtml(typeof alt === 'string' ? alt : '原卷局部')}" draggable="false"></div>`;
+  }
   return `<div class="paper-slice" style="aspect-ratio:${ratio}">
     <img ${path.startsWith('data:image/jpeg;base64,') ? 'src' : 'data-priv-src'}="${escHtml(path)}" draggable="false" alt="原卷局部" style="width:${10000/width}%;left:${-100*x/width}%;top:${-100*y/height}%">
   </div>`;
 }
 function readingHtml(item) {
   if (item.text) return '<p class="reading-text">' + escHtml(item.text) + '</p>';
-  if (item.slice) return paperSlice(item.slice);
+  if (item.slice) return paperSlice(item.slice, item.alt);
   if (!item.rows) return '';
   const head = item.head.map(x => '<th scope="col">' + escHtml(x) + '</th>').join('');
   const body = item.rows.map(r => '<tr>' + r.map((x,i) => i ?
@@ -1615,11 +1708,11 @@ function readingHtml(item) {
 }
 function materialBlocks(b) {
   const q = b.items[0].q;
-  const sections = q.reading?.length ? q.reading.map(readingHtml) :
+  const sections = q.reading?.length ? q.reading.flatMap(item => item.dataTable ? [readingHtml(item), readingHtml(item.dataTable)] : [readingHtml(item)]) :
     [b.material, ...b.matImages.map(src => `<img draggable="false" data-priv-src="${escHtml(src)}" alt="材料原图">`)].filter(Boolean);
   const group = String(q.groupId || q.id).replace(/[^\w-]/g, '_');
   return sections.map((html,i) => {
-    const key = 'mat-' + group + '-' + i;
+    const key = 'mat-' + group + '-' + (q.reading?.[i]?.inkId ?? i);
     return `<div class="mat-ink" data-qid="${key}">${html}</div>`;
   }).join('') + `<div class="mat-ink mat-room" data-qid="mat-${group}-room" aria-label="材料下方草稿区"></div>`;
 }
@@ -1693,6 +1786,15 @@ function renderSessionFeed() {
   const allMap = new Map(getAllQuestions(true).map(q => [q.id, q]));
   let qList = sess.qIds.map(id => allMap.get(id)).filter(Boolean);
   const feed = document.getElementById('sess-feed');
+  const waiting = qList.length !== sess.qIds.length;
+  document.getElementById('btn-sess-submit').disabled = waiting;
+  if (waiting) {
+    sessTimerRunning = false;
+    feed.innerHTML = '<div class="card">正在等待题库，已暂停计时。<button class="btn" id="bank-retry">重新加载题库</button></div>';
+    feed.querySelector('#bank-retry').onclick = () => loadPrivateBank(true);
+    return;
+  }
+  if (feed.querySelector('#bank-retry')) sessTimerRunning = !sess.submitted;
 
   const retryIds = qList.filter(q => needsLayoutRetry(sess, q)).map(q => q.id);
   let reportHtml = '';
@@ -2349,8 +2451,10 @@ function renderMistakes() {
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="tag tag-red">${escHtml(q.module)}</span><span class="tag">${escHtml(q.source)}</span>${(state.drafts[k]||[]).length?'<span class="tag tag-blue">含草稿</span>':''}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-tonal" data-aidiag="${k}">AI 分析</button><button class="btn btn-sm" data-delm="${k}">移出</button></div>
       </div>
-      <div style="font-weight:600;margin-bottom:8px;">${q.module === '言语理解' ? examTextHtml(q.stem) : escHtml(q.stem)}</div>
-      ${q.module === '言语理解' ? q.opts.map((opt,i) => '<div style="margin:4px 0">' + letters[i] + '　' + escHtml(opt) + '</div>').join('') : ''}
+      ${q.reading?.length ? '<details class="review-reading"><summary>查看共用材料</summary>' + q.reading.map(r => readingHtml(r) + (r.dataTable ? readingHtml(r.dataTable) : '')).join('') + '</details>' : ''}
+      <div style="font-weight:600;margin-bottom:8px;">${q.facsimile?.length ? q.facsimile.map(paperSlice).join('') : q.module === '言语理解' ? examTextHtml(q.stem) : escHtml(q.stem)}</div>
+      ${(q.figures || []).map(paperSlice).join('')}
+      ${!q.lettersOnly ? q.opts.map((opt,i) => '<div style="margin:4px 0">' + letters[i] + '　' + escHtml(opt) + '</div>').join('') : ''}
       <div style="font-size:13.5px;margin-bottom:10px;">你的选择：<b style="color:var(--red);">${m.userAns!==undefined?letters[m.userAns]:'未作答'}</b> · 正确答案：<b style="color:var(--green);">${fq.ans!==undefined?letters[fq.ans]:'—'}</b><br><span style="color:var(--text-2);">${escHtml(fq.explain || '')}</span></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="font-size:12.5px;color:var(--text-2);">错因：</span>${reasons.map(r => `<button class="chip ${m.reason===r?'active':''}" style="padding:3px 10px;font-size:12px;" data-mk="${k}" data-r="${r}">${r}</button>`).join('')}</div>
     </div>`;
@@ -2635,7 +2739,7 @@ function b64EncodeUnicode(str) {
 }
 
 async function ghGetRaw(repoPath) {
-  const res = await fetch(`https://api.github.com/repos/${cloudCfg.repo}/contents/${repoPath}`, {
+  const res = await fetch(`https://api.github.com/repos/${cloudCfg.repo}/contents/${repoPath}?t=${Date.now()}`, {
     headers: { 'Authorization': 'Bearer ' + cloudCfg.token, 'Accept': 'application/vnd.github.raw+json' },
     cache: 'no-store'
   });
@@ -2721,8 +2825,8 @@ function mergePlanFilesIntoState(plans = []) {
         // Attach link metadata from plan without overwriting user done/reschedule
         if (pe.link && !state.events[idx].link) { state.events[idx].link = pe.link; changed = true; }
         if (pe.priority && !state.events[idx].priority) { state.events[idx].priority = pe.priority; changed = true; }
-        if ((state.events[idx].updatedAt || 0) <= 1 && pe.title && state.events[idx].title !== pe.title) {
-          state.events[idx].title = pe.title; changed = true;
+        if ((state.events[idx].updatedAt || 0) <= 1) {
+          state.events[idx] = {...pe,updatedAt:pe.updatedAt || 1}; changed = true;
         }
       }
     });
@@ -2731,7 +2835,10 @@ function mergePlanFilesIntoState(plans = []) {
       if (idx < 0) {
         state.dailyTodos.push({ ...pt, updatedAt: pt.updatedAt || 1 });
         changed = true;
-      } else if (pt.link && !state.dailyTodos[idx].link) {
+      } else if ((state.dailyTodos[idx].updatedAt || 0) <= 1) {
+        state.dailyTodos[idx] = {...pt,updatedAt:pt.updatedAt || 1};
+        changed = true;
+      } else if (pt.link && (!state.dailyTodos[idx].link || (pt.link.cardIds && !state.dailyTodos[idx].link.cardIds))) {
         state.dailyTodos[idx].link = pt.link; changed = true;
       }
     });
@@ -2755,13 +2862,16 @@ async function fetchLatestReport(useEtag = false) {
 async function loadPrivateBank(force = false) {
   if (!force) {
     try {
-      const cached = JSON.parse(localStorage.getItem(BANK_CACHE_KEY) || 'null');
-      if (cached && cached.manifest) {
+      const cached = cloudCfg.token && cloudCfg.mode === 'repo' && await bankCache(cloudCfg.repo);
+      if (cached?.manifest?.embeddedFigures === 1) {
+        resolveReadings(cached.questions);
         privateManifest = cached.manifest;
         privateQuestions = cached.questions || [];
         privateZongying = cached.zongying || [];
         privateLessons = cached.lessons || [];
         if (cached.plans) mergePlanFilesIntoState(cached.plans);
+        renderCalendar();
+        if (curSessionId) renderSessionFeed(); else renderPracticeHome();
         recomputeQStats(state);
       }
     } catch {}
@@ -2769,16 +2879,23 @@ async function loadPrivateBank(force = false) {
   if (!cloudCfg.token || cloudCfg.mode !== 'repo' || !cloudCfg.repo) return;
   try {
     const mRaw = await ghGetRaw('manifest.json');
-    if (!mRaw) return;
+    if (!mRaw) throw new Error('找不到私有题库清单');
     const manifest = JSON.parse(mRaw);
-    if (!force && privateManifest && privateManifest.version === manifest.version && privateQuestions.length > 0 && privateLessons.length > 0) return;
-    const allQs = [];
-    for (const p of (manifest.papers || [])) {
+    if (manifest.embeddedFigures !== 1) throw new Error('题库尚未更新，请稍后重新拉取');
+    if (!force && privateManifest && privateManifest.version === manifest.version &&
+        JSON.stringify(privateManifest.papers) === JSON.stringify(manifest.papers) && privateQuestions.length > 0 && privateLessons.length > 0) return;
+    const banks = await Promise.all((manifest.papers || []).map(async p => {
       const pRaw = await ghGetRaw(p.file);
       if (!pRaw) throw new Error('试卷下载不完整，保留原题库');
+      if (!p.sha256) throw new Error('缺少试卷校验信息');
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pRaw));
+      const actual = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
+      if (actual !== p.sha256) throw new Error('试卷与已核对的版本不一致，请重新拉取');
       const qs = JSON.parse(pRaw);
-      qs.forEach(q => allQs.push({ ...q, paper: p.id, source: q.source || p.name, year: q.year || p.year, sealed: !!p.sealed }));
-    }
+      return qs.map(q => ({ ...q, paper: p.id, source: q.source || p.name, year: q.year || p.year, sealed: !!p.sealed }));
+    }));
+    const allQs = banks.flat();
+    resolveReadings(allQs);
     if (manifest.totalQuestions && allQs.length !== manifest.totalQuestions) throw new Error('题量不匹配，保留原题库');
     let zy = [], lessons = [], plans = [];
     if (manifest.zongyingFile) {
@@ -2798,13 +2915,14 @@ async function loadPrivateBank(force = false) {
     privateZongying = zy;
     privateLessons = lessons;
     mergePlanFilesIntoState(plans);
-    try { localStorage.setItem(BANK_CACHE_KEY, JSON.stringify({ manifest, questions: allQs, zongying: zy, lessons, plans })); } catch {}
+    void bankCache(cloudCfg.repo, { manifest, questions: allQs, zongying: zy, lessons, plans }).catch(() => {});
     recomputeQStats(state);
     renderCalendar();
-    renderPracticeHome();
+    if (curSessionId) renderSessionFeed(); else renderPracticeHome();
+    if (document.getElementById('view-mistakes').classList.contains('active')) renderMistakes();
     if (force) toast(`已同步私有题库：${allQs.filter(q => !q.unavailable).length} 题 · ${lessons.length} 节课程`);
   } catch (e) {
-    if (force) toast('私有题库拉取失败：' + e.message);
+    if (force || !privateQuestions.length) toast('私有题库拉取失败：' + e.message);
   }
 }
 
