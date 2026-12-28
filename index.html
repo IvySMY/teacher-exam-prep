@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Teacher Exam Prep">
 <title>Teacher Exam Prep · 教师编备考工作台</title>
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
 <div class="app-shell">
@@ -68,12 +68,13 @@
       <section class="view-section active" id="view-planner">
         <div id="secretary-report-card" class="report-banner" style="display:none;"></div>
         <div id="today-summary-card" class="today-card"></div>
+        <div id="continue-learning-card" class="continue-card" style="display:none;"></div>
 
         <div class="card-header" style="margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <div class="segmented" id="planner-mode">
               <button class="seg-btn active" data-pmode="cal">日程表</button>
-              <button class="seg-btn" data-pmode="roadmap">阶段规划</button>
+              <button class="seg-btn" data-pmode="roadmap">课程路线</button>
             </div>
             <div class="segmented" id="cal-span-mode">
               <button class="seg-btn" data-span="3">3日</button>
@@ -299,6 +300,6 @@
 <div class="modal-backdrop" id="modal"><div class="modal-box" id="modal-body"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=12"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

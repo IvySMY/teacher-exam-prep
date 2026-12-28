@@ -827,3 +827,46 @@ body.draft-finger .session-overlay { touch-action:manipulation; }
 .fc-step button:disabled { opacity:.38; cursor:default; }
 .fc-cue { padding:12px 14px; border-radius:10px; background:#eaf3ff; color:#184985; line-height:1.65; margin:12px 0; }
 .fc-cue b { padding-right:8px; }
+
+/* V13: Continuous Course Continue-Learning Card & Route View */
+.continue-card {
+  background: linear-gradient(180deg, #f5f9ff 0%, var(--surface) 100%);
+  border: 1px solid #c6dafc; border-radius: var(--radius-md);
+  padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow-1);
+}
+.continue-top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.continue-title { font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.continue-progress { height:6px; border-radius:999px; background:var(--surface-2); overflow:hidden; margin:8px 0 10px; }
+.continue-progress > span { display:block; height:100%; background:var(--blue); border-radius:999px; transition:width .25s ease; }
+.continue-next-box {
+  display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+  background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 14px;
+}
+.continue-next-info { flex:1; min-width:220px; }
+.continue-next-name { font-size:14.5px; font-weight:700; line-height:1.45; margin-bottom:4px; }
+.continue-next-meta { font-size:12.5px; color:var(--text-2); line-height:1.6; }
+.continue-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+
+.route-stage-box {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
+  padding:14px 16px; box-shadow:var(--shadow-1); margin-bottom:12px;
+}
+.route-stage-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+.route-lesson-list { display:grid; gap:8px; }
+.route-lesson-row {
+  display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg);
+  cursor:pointer; transition:border-color .15s, background .15s;
+}
+.route-lesson-row:hover { border-color:#aecbfa; background:var(--surface-blue); }
+.route-lesson-row.is-next { border-color:var(--blue); background:#eef5ff; }
+.route-lesson-row.is-done { opacity:0.68; }
+.route-lesson-main { flex:1; min-width:200px; }
+.route-lesson-title { font-size:13.5px; font-weight:700; line-height:1.4; }
+.route-lesson-sub { font-size:12px; color:var(--text-2); margin-top:3px; line-height:1.5; }
+
+.lesson-struct-box {
+  background:var(--bg); border:1px solid var(--border); border-radius:10px;
+  padding:10px 12px; font-size:13px; line-height:1.65; margin-bottom:10px;
+}
+.lesson-struct-list { margin:4px 0 0; padding-left:18px; display:grid; gap:4px; }

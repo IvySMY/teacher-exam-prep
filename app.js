@@ -85,66 +85,20 @@ const WORK_SCHEDULE = [
   { id:'w-f3', day:4, start:'16:55', end:'17:35', title:'单周研习', cat:'work', parity:'odd' },
   { id:'w-f4', day:4, start:'18:30', end:'22:00', title:'晚自习值班', cat:'work' },
   { id:'w-s1', day:5, start:'07:50', end:'09:40', title:'周六课程', cat:'work' },
-  { id:'r-m', day:0, start:'12:20', end:'14:20', title:'午休', cat:'rest' },
-  { id:'r-t', day:1, start:'12:20', end:'14:20', title:'午休', cat:'rest' },
-  { id:'r-w', day:2, start:'13:15', end:'14:50', title:'午休', cat:'rest' },
-  { id:'r-th', day:3, start:'12:20', end:'14:20', title:'午休', cat:'rest' },
-  { id:'r-f', day:4, start:'13:15', end:'14:50', title:'午休', cat:'rest' }
 ];
 
-const DEFAULT_STUDY_EVENTS = [
-  { id:'s-1', weekKey:INITIAL_WEEK_KEY, day:3, start:'19:30', end:'20:15', title:'资料分析专项与测速', cat:'study', done:false },
-  { id:'s-2', weekKey:INITIAL_WEEK_KEY, day:3, start:'20:30', end:'20:50', title:'核心拉伸运动', cat:'health', done:false },
-  { id:'s-3', weekKey:INITIAL_WEEK_KEY, day:4, start:'15:00', end:'15:40', title:'综应案例纸笔手写', cat:'essay', done:false },
-  { id:'s-4', weekKey:INITIAL_WEEK_KEY, day:5, start:'10:30', end:'11:00', title:'户外散步/快走', cat:'health', done:false },
-  { id:'s-5', weekKey:INITIAL_WEEK_KEY, day:5, start:'14:30', end:'16:15', title:'职测整卷 90m 计时诊断', cat:'study', done:false },
-  { id:'w2-1', weekKey:NEXT_WEEK_KEY, day:0, start:'14:30', end:'15:30', title:'资料分析：基期现期与百化分 + 10题测速', cat:'study', done:false },
-  { id:'w2-2', weekKey:NEXT_WEEK_KEY, day:0, start:'19:30', end:'20:00', title:'快走 / 居家抗阻拉伸', cat:'health', done:false },
-  { id:'w2-3', weekKey:NEXT_WEEK_KEY, day:1, start:'10:00', end:'10:50', title:'数量送分模型（工程+比例倍数）+ 5题', cat:'study', done:false },
-  { id:'w2-4', weekKey:NEXT_WEEK_KEY, day:2, start:'15:00', end:'16:00', title:'综应专题一二梳理 + 1道辨析纸笔手写', cat:'essay', done:false },
-  { id:'w2-5', weekKey:NEXT_WEEK_KEY, day:2, start:'19:30', end:'20:00', title:'居家核心拉伸 / 散步', cat:'health', done:false },
-  { id:'w2-6', weekKey:NEXT_WEEK_KEY, day:3, start:'14:30', end:'15:45', title:'资料分析：增长率全家桶 + 真题15题', cat:'study', done:false },
-  { id:'w2-7', weekKey:NEXT_WEEK_KEY, day:3, start:'19:30', end:'20:00', title:'居家有氧 / 抗阻训练', cat:'health', done:false },
-  { id:'w2-8', weekKey:NEXT_WEEK_KEY, day:4, start:'15:00', end:'15:45', title:'言语中心理解 + 高频成语15题与周复盘', cat:'study', done:false },
-  { id:'w2-9', weekKey:NEXT_WEEK_KEY, day:5, start:'10:30', end:'11:00', title:'阳光户外快走 / 散步', cat:'health', done:false },
-  { id:'w2-10', weekKey:NEXT_WEEK_KEY, day:5, start:'14:30', end:'16:00', title:'【可选】综应案例+应用文手写与范文对照', cat:'essay', done:false },
-  { id:'w3-1', weekKey:THIRD_WEEK_KEY, day:0, start:'14:30', end:'15:45', title:'资料分析收尾（比重/平均数）+ 真题15题', cat:'study', done:false },
-  { id:'w3-2', weekKey:THIRD_WEEK_KEY, day:0, start:'19:30', end:'20:00', title:'居家抗阻 / 拉伸', cat:'health', done:false },
-  { id:'w3-3', weekKey:THIRD_WEEK_KEY, day:1, start:'10:00', end:'10:50', title:'判断入门（图推四步+翻译推理）15题', cat:'study', done:false },
-  { id:'w3-4', weekKey:THIRD_WEEK_KEY, day:2, start:'15:00', end:'16:00', title:'综应专题三四 + 主题班会方案手写1篇', cat:'essay', done:false },
-  { id:'w3-5', weekKey:THIRD_WEEK_KEY, day:2, start:'19:30', end:'20:00', title:'晚间散步 / 拉伸', cat:'health', done:false },
-  { id:'w3-6', weekKey:THIRD_WEEK_KEY, day:3, start:'14:30', end:'15:45', title:'判断（类比+论证）+ 数量混合刷20题', cat:'study', done:false },
-  { id:'w3-7', weekKey:THIRD_WEEK_KEY, day:3, start:'19:30', end:'20:00', title:'居家运动 / 放松', cat:'health', done:false },
-  { id:'w3-8', weekKey:THIRD_WEEK_KEY, day:4, start:'15:00', end:'15:45', title:'策略选择 + 教育法规真题20题与两周小结', cat:'study', done:false },
-  { id:'w3-9', weekKey:THIRD_WEEK_KEY, day:5, start:'10:30', end:'11:00', title:'户外快走 / 晒太阳', cat:'health', done:false },
-  { id:'w3-10', weekKey:THIRD_WEEK_KEY, day:5, start:'14:30', end:'16:15', title:'【可选】近5年职测真题90m整卷验收', cat:'study', done:false }
-];
+const PRIVATE_SCHEDULE_CACHE = 'tep-private-schedule-v1';
+let privateSchedule = (() => { try { return JSON.parse(localStorage.getItem(PRIVATE_SCHEDULE_CACHE) || 'null'); } catch { return null; } })();
+const DEFAULT_STUDY_EVENTS = [];
 
-const DEFAULT_DAILY_TODOS = [
-  { id:'td-1', weekKey:INITIAL_WEEK_KEY, day:3, text:'背诵百化分与比重公式', done:false },
-  { id:'td-2', weekKey:INITIAL_WEEK_KEY, day:3, text:'职测刷题：资料分析 5 题', done:false },
-  { id:'td-3', weekKey:INITIAL_WEEK_KEY, day:4, text:'综应挖空背书 8 张', done:false },
-  { id:'td-4', weekKey:INITIAL_WEEK_KEY, day:5, text:'整理诊断卷错题归因', done:false },
-  { id:'td2-1', weekKey:NEXT_WEEK_KEY, day:0, text:'背 10m 百化分与基期公式卡', done:false },
-  { id:'td2-2', weekKey:NEXT_WEEK_KEY, day:1, text:'碎片背 5m 数量送分模型卡', done:false },
-  { id:'td2-3', weekKey:NEXT_WEEK_KEY, day:2, text:'背 10m 综应五观与师德卡', done:false },
-  { id:'td2-4', weekKey:NEXT_WEEK_KEY, day:3, text:'复盘本周资料错题（核年份单位）', done:false },
-  { id:'td2-5', weekKey:NEXT_WEEK_KEY, day:4, text:'背 10m 言语易错成语卡', done:false },
-  { id:'td2-6', weekKey:NEXT_WEEK_KEY, day:5, text:'弹性任务：累了直接休息', done:false },
-  { id:'td3-1', weekKey:THIRD_WEEK_KEY, day:0, text:'背 10m 比重平均数公式卡', done:false },
-  { id:'td3-2', weekKey:THIRD_WEEK_KEY, day:1, text:'碎片背 5m 图推与翻译口诀卡', done:false },
-  { id:'td3-3', weekKey:THIRD_WEEK_KEY, day:2, text:'背 10m 沉机公导与德育原则卡', done:false },
-  { id:'td3-4', weekKey:THIRD_WEEK_KEY, day:3, text:'复盘判断与数资错题本', done:false },
-  { id:'td3-5', weekKey:THIRD_WEEK_KEY, day:4, text:'背 10m 教育法规高频卡', done:false },
-  { id:'td3-6', weekKey:THIRD_WEEK_KEY, day:5, text:'可选整卷验收（按精力自愿）', done:false }
-];
+const DEFAULT_DAILY_TODOS = [];
 
 const ROADMAP_PHASES = [
-  { date:'阶段一 · 诊断基线', status:'进行中', badgeClass:'tag-blue', current:true, title:'未见真题模考，锁定真实短板', desc:'用 2026-03-29 未见联考 D 类真题分别计时完成职测（90 分钟）与综应（120 分钟纸笔），得到各模块正确率、耗时与错因基线。' },
-  { date:'阶段二 · 双线打底', status:'核心主线', badgeClass:'tag-purple', title:'资料分析 + 综应中学双主线靶向补弱', desc:'以题带学，优先突破提分最稳的资料分析与综应案例/辨析/方案设计，每天坚持 15 分钟 FSRS 挖空背诵公式与高频理论。' },
-  { date:'阶段三 · 假期加速', status:'黄金窗口', badgeClass:'tag-green', title:'劳逸结合 + 判断与数量送分模型突破', desc:'预留充足休息与放松时间，利用完整假期推进判断推理薄弱专题及数量关系高频送分模型（工程、比例、行程、最不利）。' },
+  { date:'阶段一 · 单模块打底', status:'进行中', badgeClass:'tag-blue', current:true, title:'资料分析连续课程路线（45–90 分钟/次）', desc:'集中一个模块、一套主讲讲义连续推进：先打通速算底座与增长核心四讲，再前移拿下比重、平均数与倍数，最后补齐高频进阶与综合分析，避免碎片化与过早跨模块。' },
+  { date:'阶段二 · 分层验收', status:'核心校验', badgeClass:'tag-purple', title:'精选事业单位真题限时验收与错题归因', desc:'完成核心路线后以精选事业单位原题限时检验正确率与平均耗时，并按找数、口径、列式、速算、审题分类归档错题，再安排未见卷诊断。' },
+  { date:'阶段三 · 模块扩展', status:'按需接入', badgeClass:'tag-green', title:'按诊断短板逐步扩展综应中学与其他职测模块', desc:'待资料分析形成稳定手感和节奏后，再按同一连续学习方式依次推进综应中学核心题型、判断推理薄弱专题与数量高频送分模型。' },
   { date:'阶段四 · 真题提速', status:'考前攻坚', badgeClass:'tag-amber', title:'历年真题成套计时与考场取舍', desc:'按考场时间要求连续刷近 5 年联考真题，固化答题顺序、涂卡节奏与跳题策略，同步完善综应手写速度。' },
-  { date:'阶段五 · 全真冲刺', status:'临门一脚', badgeClass:'tag-red', title:'210 分钟全真连考与错题回炉', desc:'考前两周不再盲目刷偏题难题，专注回炉错题本与 FSRS 到期高频卡，保持规律作息与最佳身心状态进考场。' }
+  { date:'阶段五 · 全真冲刺', status:'临门一脚', badgeClass:'tag-red', title:'210 分钟全真连考与错题回炉', desc:'考前两周不再盲目刷偏题难题，专注回炉错题本与高频必考点，保持规律作息与最佳身心状态进考场。' }
 ];
 
 const MODULES_ORDER = ['常识判断', '言语理解', '数量关系', '判断推理', '资料分析', '策略选择'];
@@ -502,9 +456,8 @@ function getVisibleDays() {
 }
 
 function getEventsForDayObj(dObj) {
-  const work = state.showWork
-    ? WORK_SCHEDULE.filter(e => e.day === dObj.day && (!e.parity || e.parity === dObj.parity))
-    : WORK_SCHEDULE.filter(e => e.day === dObj.day && e.cat === 'rest');
+  const schedule = [...WORK_SCHEDULE, ...(privateSchedule?.restSchedule || [])];
+  const work = schedule.filter(e => e.day === dObj.day && (!e.parity || e.parity === dObj.parity) && (state.showWork || e.cat === 'rest'));
   const userEvs = (state.events || []).filter(e => !e._deleted && (e.weekKey || INITIAL_WEEK_KEY) === dObj.weekKey && e.day === dObj.day);
   return [...work, ...userEvs];
 }
@@ -515,6 +468,7 @@ function getTodosForDayObj(dObj) {
 
 function getLinkBtnLabel(link) {
   if (!link) return '';
+  if (link.type === 'continuous') return '继续学习';
   if (link.type === 'drill') return `开始这 ${(link.qIds || []).length || 5} 题`;
   if (link.type === 'paper') return '进入整卷';
   if (link.type === 'miniLesson') return '打开讲练';
@@ -568,6 +522,7 @@ function openMiniLesson(link, ctx) {
 
 function launchTaskLink(link, ctx = {}) {
   if (link?.type === "miniLesson") return openMiniLesson(link, ctx);
+  if (link?.type === "continuous") return openContinuousRoute(ctx);
   if (!link) return;
   if (link.type === 'drill') {
     const allMap = new Map(getAllQuestions(true).map(q => [q.id, q]));
@@ -686,6 +641,35 @@ async function openPrivatePdf(lec, panel) {
   }
 }
 
+function getContinuousRouteLessons() {
+  return (privateLessons || [])
+    .filter(l => l && l.track === 'da-continuous' && Number.isFinite(Number(l.routeOrder)))
+    .sort((a, b) => Number(a.routeOrder) - Number(b.routeOrder));
+}
+
+function isRouteLessonDone(lessonId) {
+  if (!lessonId) return false;
+  if ((state.studyLog || []).some(l => !l._deleted && l.lessonId === lessonId && l.type === 'lesson')) return true;
+  return false;
+}
+
+function getRouteProgress(lessonId) {
+  return (state.studyLog || []).filter(l => !l._deleted && l.type === 'route-progress' && l.lessonId === lessonId).sort((a,b)=>(b.doneAt || b.updatedAt || 0)-(a.doneAt || a.updatedAt || 0))[0] || null;
+}
+function openContinuousRoute(ctx = {}) {
+  const route = getContinuousRouteLessons();
+  const next = route.find(l => !isRouteLessonDone(l.id)) || route[route.length - 1];
+  if (!next) return toast('请先点「私有同步」→「立即拉取」载入连续课程路线');
+  return openLessonModal({type:'lesson',lessonId:next.id},ctx);
+}
+function findLinkedEventForLesson(lessonId) {
+  if (!lessonId) return null;
+  const matches = (state.events || [])
+    .filter(e => !e._deleted && !e.flexible && e.link?.lessonId === lessonId)
+    .sort((a, b) => String(a.weekKey || '').localeCompare(String(b.weekKey || '')) || (a.day - b.day));
+  return matches.find(e => !e.done) || matches[0] || null;
+}
+
 function openLessonModal(link, ctx = {}) {
   const lec = privateLessons.find(l => l.id === link.lessonId);
   if (!lec) {
@@ -694,13 +678,32 @@ function openLessonModal(link, ctx = {}) {
       <div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" onclick="closeModal()">知道了</button></div>`);
     return;
   }
-  const hasPractice = Array.isArray(link.practiceQIds) && link.practiceQIds.length > 0;
+  const practiceQIds = (Array.isArray(link.practiceQIds) && link.practiceQIds.length)
+    ? link.practiceQIds
+    : (Array.isArray(lec.practiceQIds) ? lec.practiceQIds : []);
+  const practiceLabel = link.practiceLabel || lec.practiceLabel || `${lec.lesson} 课后验收`;
+  const hasPractice = practiceQIds.length > 0;
+  const alreadyDone = isRouteLessonDone(lec.id);
+  const isContinuous = lec.track === 'da-continuous';
+  const priorProgress = isContinuous ? getRouteProgress(lec.id) : null;
+  const hasStruct = Array.isArray(lec.mustLearn) || Array.isArray(lec.mustDoExamples) || Array.isArray(lec.skipNotes) || lec.acceptance;
+
+  const structHtml = hasStruct ? `
+    ${lec.mustLearn?.length ? `<div class="lesson-struct-box"><div style="font-weight:700;color:var(--blue);">必学知识点</div><ul class="lesson-struct-list">${lec.mustLearn.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul></div>` : ''}
+    ${lec.mustDoExamples?.length ? `<div class="lesson-struct-box"><div style="font-weight:700;color:var(--text);">必须跟做的例题</div><ul class="lesson-struct-list">${lec.mustDoExamples.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul></div>` : ''}
+    ${lec.skipNotes?.length ? `<div class="lesson-struct-box"><div style="font-weight:700;color:var(--text-2);">可以跳过的重复 / 低频内容</div><ul class="lesson-struct-list">${lec.skipNotes.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul></div>` : ''}
+    ${lec.acceptance ? `<div class="lesson-struct-box" style="border-color:#c6dafc;background:#f5f9ff;"><div style="font-weight:700;color:var(--blue);">课后验收标准</div><div style="margin-top:4px;">${escHtml(lec.acceptance)}</div></div>` : ''}
+  ` : `<div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">讲义主要内容</div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.65;margin-bottom:12px;">${escHtml(lec.summary)}</div>`;
+
   openModal(`<div class="card-title" style="margin-bottom:6px;">${escHtml(lec.lesson)}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
-      <span class="tag tag-blue">${escHtml(lec.module)}</span>
+      <span class="tag tag-blue">${escHtml(lec.routeStage || lec.module)}</span>
       <span class="tag">${escHtml(lec.teacher)}</span>
-      <span class="tag">${escHtml(lec.pages)}</span>
+      ${lec.durationRange ? `<span class="tag tag-green">建议 ${escHtml(lec.durationRange)}</span>` : ''}
+      ${alreadyDone ? '<span class="tag tag-green">已完成打卡</span>' : ''}
     </div>
+    <div style="font-size:12.5px;color:var(--text-2);margin-bottom:10px;"><b>讲义页码：</b>${escHtml(lec.pages)}</div>
     ${lec.pdfAsset ? `<div class="lesson-pdf">
       <div role="status" aria-live="polite"></div>
       <div class="pdf-actions" hidden>
@@ -713,15 +716,27 @@ function openLessonModal(link, ctx = {}) {
       <span>${escHtml(lec.pdf || '未登记路径')}</span>
       <button class="btn btn-xs btn-tonal" id="btn-copy-pdf">复制路径</button>
     </div>`}
-    <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">讲义主要内容</div>
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.65;margin-bottom:12px;">${escHtml(lec.summary)}</div>
+    ${structHtml}
     <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:4px;">${lec.pdfAsset ? '需要帮助时' : '配套视频位置'}</div>
-    <div style="font-size:12px;color:var(--text-2);background:var(--bg);border-radius:8px;padding:8px 10px;word-break:break-all;margin-bottom:16px;">${escHtml(lec.video)}</div>
+    <div class="path-copy-box" style="margin-bottom:6px;">
+      <span style="word-break:break-all;">${escHtml(lec.video || '未登记视频')}</span>
+      ${lec.videoFile ? '<button class="btn btn-xs btn-tonal" id="btn-copy-video">复制文件名</button>' : ''}
+    </div>
+    ${lec.videoDuration ? `<div style="font-size:12px;color:var(--amber);margin-bottom:10px;">视频时长：${escHtml(lec.videoDuration)}</div>` : ''}
+    ${lec.videoAnchors?.length ? `<div class="lesson-struct-box"><b>实际核实的章节锚点（约略位置）</b><ul class="lesson-struct-list">${lec.videoAnchors.map(x=>`<li>${escHtml(x)}</li>`).join('')}</ul></div>` : ''}
+    ${isContinuous ? `<div class="lesson-struct-box">
+      <b>记录本次实际进度（不代表整课掌握）</b>
+      ${priorProgress ? `<div style="margin:5px 0;color:var(--text-2);">上次停在：${escHtml(priorProgress.position)} ${escHtml(priorProgress.notes || '')}</div>` : ''}
+      <div class="form-row"><label>本次停在哪（播放位置或讲义页码）</label><input class="form-input" id="route-position" placeholder="例如 00:40:30 / P14" value="${escHtml(priorProgress?.position || '')}"></div>
+      <div class="form-row"><label>实际学习分钟（可不填）</label><input class="form-input" id="route-minutes" type="number" min="1" max="600" placeholder="不估算"></div>
+      <div class="form-row"><label>已掌握 / 还卡在哪（可选）</label><textarea class="form-textarea" id="route-notes" placeholder="下次从这里继续"></textarea></div>
+      <button class="btn btn-sm btn-primary" id="btn-route-progress">保存实际停课位置</button>
+    </div>` : ''}
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <button class="btn btn-sm" onclick="closeModal()">关闭</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-sm btn-tonal" id="btn-lesson-done">${lec.pdfAsset ? '学完打卡' : '我听完了（打卡）'}</button>
-        ${hasPractice ? `<button class="btn btn-sm btn-primary" id="btn-lesson-drill">去做课后 ${link.practiceQIds.length} 题</button>` : ''}
+        <button class="btn btn-sm btn-tonal" id="btn-lesson-done">${isContinuous ? (alreadyDone ? '已验收，可复盘' : '本课理解且会做题，确认掌握') : (alreadyDone ? '再次打卡记录' : '本课学完打卡')}</button>
+        ${hasPractice ? `<button class="btn btn-sm btn-primary" id="btn-lesson-drill">去做课后验收 ${practiceQIds.length} 题</button>` : ''}
       </div>
     </div>`);
   if (lec.pdfAsset) {
@@ -730,17 +745,38 @@ function openLessonModal(link, ctx = {}) {
     openPrivatePdf(lec, panel);
   }
   document.getElementById('btn-copy-pdf')?.addEventListener('click', () => copyTextWithToast(lec.pdf, '讲义路径'));
+  document.getElementById('btn-copy-video')?.addEventListener('click', () => copyTextWithToast(lec.videoFile, '视频文件名'));
+  function readActualMinutes() {
+    const raw = document.getElementById('route-minutes')?.value;
+    const value = Number(raw);
+    return raw && Number.isFinite(value) && value > 0 && value <= 600 ? value : null;
+  }
+  document.getElementById('btn-route-progress')?.addEventListener('click', () => {
+    const position = document.getElementById('route-position').value.trim();
+    if (!position) return toast('请填写实际停止的播放位置或讲义页码');
+    const minutes = readActualMinutes();
+    const notes = document.getElementById('route-notes').value.trim();
+    recordStudyLog({type:'route-progress', eventId:ctx.eventId || '', module:lec.module, kp:lec.kp, lessonId:lec.id, title:lec.lesson, position, notes, ...(minutes !== null ? {minutes} : {})});
+    const ev = state.events.find(e => e.id === ctx.eventId);
+    if (ev?.flexible) { ev.done = true; ev.updatedAt = Date.now(); }
+    saveState(); renderCalendar(); closeModal(); toast('已保存实际停课位置，下次从这里继续');
+  });
   document.getElementById('btn-lesson-done').addEventListener('click', () => {
-    if (ctx.eventId) {
-      const ev = state.events.find(e => e.id === ctx.eventId);
-      if (ev) { ev.done = true; ev.updatedAt = Date.now(); }
+    if (isContinuous && alreadyDone) return closeModal();
+    const targetEvId = ctx.eventId || (!isContinuous ? findLinkedEventForLesson(lec.id)?.id : '') || '';
+    if (targetEvId) {
+      const ev = state.events.find(e => e.id === targetEvId);
+      if (ev && !ev.done) { ev.done = true; ev.updatedAt = Date.now(); }
     }
-    recordStudyLog({ type: 'lesson', eventId: ctx.eventId || '', module: lec.module, kp: lec.kp, lessonId: lec.id, title: lec.lesson, minutes: lec.estMin || 45 });
-    saveState(); renderCalendar(); closeModal(); toast(`已打卡：${lec.lesson}`);
+    const actualMinutes = isContinuous ? readActualMinutes() : null;
+    recordStudyLog({ type: 'lesson', eventId: targetEvId, module: lec.module, kp: lec.kp, lessonId: lec.id, title: lec.lesson, ...(actualMinutes !== null ? {minutes:actualMinutes} : {}) });
+    saveState(); renderCalendar();
+    if (document.getElementById('planner-roadmap-wrap')?.style.display === 'block') renderRoadmap();
+    closeModal(); toast(`已打卡：${lec.lesson}`);
   });
   document.getElementById('btn-lesson-drill')?.addEventListener('click', () => {
     closeModal();
-    launchTaskLink({ type: 'drill', qIds: link.practiceQIds, label: link.practiceLabel || `${lec.lesson} 配套练习`, mode: 'exam' }, ctx);
+    launchTaskLink({ type: 'drill', qIds: practiceQIds, label: practiceLabel, mode: 'exam' }, ctx);
   });
 }
 
@@ -829,8 +865,75 @@ function renderSecretaryReport() {
   });
 }
 
+function switchPlannerMode(mode) {
+  document.querySelectorAll('#planner-mode .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.pmode === mode));
+  const isCal = mode === 'cal';
+  document.getElementById('planner-week-wrap').style.display = isCal ? 'block' : 'none';
+  document.getElementById('week-controls').style.display = isCal ? 'flex' : 'none';
+  document.getElementById('week-nav-bar').style.display = isCal ? 'flex' : 'none';
+  document.getElementById('cal-span-mode').style.display = isCal ? 'inline-flex' : 'none';
+  document.getElementById('planner-roadmap-wrap').style.display = isCal ? 'none' : 'block';
+  if (!isCal) renderRoadmap();
+}
+
+function renderContinueLearningCard() {
+  const el = document.getElementById('continue-learning-card');
+  if (!el) return;
+  const route = getContinuousRouteLessons();
+  if (!route.length) {
+    el.style.display = 'block';
+    el.innerHTML = `<div class="continue-top" style="margin-bottom:0;">
+      <div class="continue-title"><span>继续学习入口</span><span class="tag tag-blue">单模块连续路线</span></div>
+      <div class="continue-actions">
+        <span style="font-size:12.5px;color:var(--text-2);">连接「私有同步」后加载个人课程路线与讲义页码</span>
+        <button class="btn btn-sm btn-primary" id="btn-cont-sync">打开私有同步</button>
+      </div>
+    </div>`;
+    document.getElementById('btn-cont-sync')?.addEventListener('click', () => document.getElementById('btn-cloud-sync')?.click());
+    return;
+  }
+  const doneCnt = route.filter(l => isRouteLessonDone(l.id)).length;
+  const pct = Math.round((doneCnt / route.length) * 100);
+  const nextLec = route.find(l => !isRouteLessonDone(l.id)) || route[route.length - 1];
+  const allDone = doneCnt === route.length;
+  const linkedEv = (state.events || []).find(e => !e._deleted && !e.done && e.flexible && e.weekKey === INITIAL_WEEK_KEY && e.day === (TODAY.getDay()+6)%7) || null;
+  const prior = getRouteProgress(nextLec.id);
+  const schedHint = linkedEv && !linkedEv.done ? `已排期：${linkedEv.weekKey} ${DOW_NAMES[linkedEv.day]} ${linkedEv.start}–${linkedEv.end}` : '可随时从此处连续进入，不依赖当天是否有日程';
+
+  el.style.display = 'block';
+  el.innerHTML = `<div class="continue-top">
+      <div class="continue-title">
+        <span>继续学习 · 资料分析连续路线</span>
+        <span class="tag tag-blue">已完成 ${doneCnt} / ${route.length} 课</span>
+        <span class="tag">${escHtml(nextLec.routeStage || '核心主线')}</span>
+      </div>
+      <span style="font-size:12px;color:var(--text-2);">每次 45–90 分钟 · 暂不跨模块</span>
+    </div>
+    <div class="continue-progress"><span style="width:${pct}%;"></span></div>
+    <div class="continue-next-box">
+      <div class="continue-next-info">
+        <div class="continue-next-name">${allDone ? '🎉 已完成全部 15 课，可复盘或进入整卷诊断' : `下一节：${escHtml(nextLec.lesson)}`}</div>
+        <div class="continue-next-meta">
+          <div>讲义：${escHtml(nextLec.pages)}</div>
+          <div>视频：${escHtml(nextLec.videoFile || nextLec.video)} · <span style="color:var(--amber);">${escHtml(nextLec.videoDuration || "时长未核实")}</span></div>
+          ${prior ? `<div>上次停在：${escHtml(prior.position)} ${escHtml(prior.notes || "")}</div>` : "<div>未记录停课位置，从完整方法开始。</div>"}
+          <div>${escHtml(schedHint)}</div>
+        </div>
+      </div>
+      <div class="continue-actions">
+        <button class="btn btn-sm btn-tonal" id="btn-cont-route">查看全部 ${route.length} 课</button>
+        <button class="btn btn-sm btn-primary" id="btn-cont-go">${allDone ? '复看总收口' : '继续学习 →'}</button>
+      </div>
+    </div>`;
+  document.getElementById('btn-cont-go')?.addEventListener('click', () => {
+    openLessonModal({ type: 'lesson', lessonId: nextLec.id, practiceQIds: nextLec.practiceQIds, practiceLabel: nextLec.practiceLabel }, linkedEv ? { eventId: linkedEv.id } : {});
+  });
+  document.getElementById('btn-cont-route')?.addEventListener('click', () => switchPlannerMode('roadmap'));
+}
+
 function renderTodayCard() {
   renderSecretaryReport();
+  renderContinueLearningCard();
   const todayObj = { dt: TODAY, iso: TODAY_ISO, weekKey: INITIAL_WEEK_KEY, day: (TODAY.getDay() + 6) % 7, dow: DOW_NAMES[(TODAY.getDay() + 6) % 7], parity: getParityForDate(TODAY) };
   const userEvs = (state.events || []).filter(e => !e._deleted && (e.weekKey || INITIAL_WEEK_KEY) === todayObj.weekKey && e.day === todayObj.day).sort((a,b) => timeToMin(a.start) - timeToMin(b.start));
   const todos = getTodosForDayObj(todayObj);
@@ -845,13 +948,13 @@ function renderTodayCard() {
   box.innerHTML = `<div class="today-card-top">
       <div class="today-title">
         <span>今日聚焦 · ${TODAY.getMonth()+1}月${TODAY.getDate()}日 ${todayObj.dow}（${todayObj.parity==='odd'?'单周':'双周'}）</span>
-        <span class="tag tag-blue">已完成 ${doneCnt}/${items.length}</span>
+        <span class="tag tag-blue">${userEvs.some(e=>e.flexible) ? "弹性学习时段" : `已完成 ${doneCnt}/${items.length}`}</span>
       </div>
-      <div style="font-size:12px;color:var(--text-2);">保护午休与22:00后休息</div>
+      <div style="font-size:12px;color:var(--text-2);">午休按实际，醒来再学习；22:00 后休息</div>
     </div>
     ${core.length ? `<div class="today-tasks">${core.map((it, idx) => `
       <div class="today-task-item ${it.done?'done':''}" data-tkind="${it.kind}" data-tid="${it.id}">
-        ${lessonHasPdf(it.link) || it.link?.type === 'miniLesson' || it.link?.cardIds?.length
+        ${lessonHasPdf(it.link) || ['continuous','lesson'].includes(it.link?.type) || it.link?.type === 'miniLesson' || it.link?.cardIds?.length
           ? `<button class="mini-box" aria-label="标记完成" aria-pressed="${!!it.done}">${it.done?'✓':''}</button>`
           : `<span class="mini-box">${it.done?'✓':''}</span>`}
         <div style="flex:1;min-width:0;">
@@ -868,7 +971,7 @@ function renderTodayCard() {
       <span>自由缓冲：午休与晚间 22:00 后默认留白</span>
     </div>`;
   box.querySelectorAll('.today-task-item').forEach((el, idx) => el.addEventListener('click', e => {
-    if ((lessonHasPdf(core[idx].link) || core[idx].link?.type === 'miniLesson' || core[idx].link?.cardIds?.length) && !e.target.closest('.mini-box')) {
+    if ((lessonHasPdf(core[idx].link) || ['continuous','lesson'].includes(core[idx].link?.type) || core[idx].link?.type === 'miniLesson' || core[idx].link?.cardIds?.length) && !e.target.closest('.mini-box')) {
       launchTaskLink(core[idx].link, core[idx].kind === 'ev' ? { eventId: core[idx].id } : { todoId: core[idx].id });
       return;
     }
@@ -974,7 +1077,7 @@ function toggleStudyEvent(id) {
   const ev = (state.events || []).find(e => e.id === id); if (!ev) return;
   ev.done = !ev.done; ev.updatedAt = Date.now();
   saveState(); renderCalendar();
-  toast(ev.done ? `已完成：${ev.title}` : `已取消完成`);
+  toast(ev.done ? (ev.flexible ? '已记录本次安排，课程掌握需单独确认' : `已完成：${ev.title}`) : '已取消完成');
 }
 function toggleDailyTodo(id) {
   const t = (state.dailyTodos || []).find(x => x.id === id); if (!t) return;
@@ -985,7 +1088,8 @@ function toggleDailyTodo(id) {
 function openEventDetailModal(id) {
   const ev = (state.events || []).find(e => e.id === id); if (!ev) return;
   openModal(`<div class="card-title" style="margin-bottom:8px;">${escHtml(ev.title)}</div>
-    <div style="font-size:13px;color:var(--text-2);margin-bottom:12px;">${DOW_NAMES[ev.day]} ${ev.start}–${ev.end} · 状态：${ev.done?'已完成':'待完成'}${ev.scoreSummary ? ` · 成绩：${escHtml(ev.scoreSummary)}` : ''}</div>
+    <div style="font-size:13px;color:var(--text-2);margin-bottom:12px;">${DOW_NAMES[ev.day]} ${ev.start}–${ev.end} · 状态：${ev.flexible ? (ev.done?'已记录':'弹性时段') : (ev.done?'已完成':'待完成')}${ev.scoreSummary ? ` · 成绩：${escHtml(ev.scoreSummary)}` : ''}</div>
+    ${ev.detail ? `<div class="lesson-struct-box">${escHtml(ev.detail)}</div>` : ""}
     ${ev.link ? `<div style="margin-bottom:14px;"><button class="btn btn-primary" id="ed-launch" style="width:100%;">${escHtml(getLinkBtnLabel(ev.link))} →</button></div>` : ''}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
       <div class="form-row"><label>开始时间</label><input class="form-input" id="ed-start" type="time" value="${ev.start}"></div>
@@ -1040,19 +1144,60 @@ document.getElementById('btn-add-event').addEventListener('click', () => {
 });
 
 function renderRoadmap() {
-  document.getElementById('roadmap-list').innerHTML = ROADMAP_PHASES.map(p => `<div class="phase-card ${p.current?'current':''}">
+  const route = getContinuousRouteLessons();
+  let routeHtml = '';
+  if (route.length) {
+    const firstUndoneId = route.find(l => !isRouteLessonDone(l.id))?.id || '';
+    const groups = [];
+    const byStage = new Map();
+    route.forEach(l => {
+      const st = l.routeStage || '连续课程';
+      if (!byStage.has(st)) { const arr = []; byStage.set(st, arr); groups.push([st, arr]); }
+      byStage.get(st).push(l);
+    });
+    const doneCnt = route.filter(l => isRouteLessonDone(l.id)).length;
+    routeHtml = `<div class="route-stage-box" style="border-color:#c6dafc;background:linear-gradient(180deg,#f7faff 0%,var(--surface) 100%);">
+      <div class="route-stage-head">
+        <div>
+          <div style="font-size:15.5px;font-weight:700;">${escHtml(route[0]?.course || '资料分析连续课程路线')}</div>
+          <div style="font-size:12.5px;color:var(--text-2);margin-top:2px;">每次 45–90 分钟连续听练，点击任意课次查看必学页码、例题、跳过项与验收标准；视频时长和章节锚点以核实的实际画面为准。</div>
+        </div>
+        <span class="tag tag-blue">总进度 ${doneCnt} / ${route.length}</span>
+      </div>
+      ${groups.map(([stage, list]) => `
+        <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin:12px 0 6px;">${escHtml(stage)}（${list.filter(x => isRouteLessonDone(x.id)).length}/${list.length}）</div>
+        <div class="route-lesson-list">
+          ${list.map(l => {
+            const done = isRouteLessonDone(l.id);
+            const isNext = !done && l.id === firstUndoneId;
+            return `<div class="route-lesson-row ${done ? 'is-done' : ''} ${isNext ? 'is-next' : ''}" data-route-lec="${escHtml(l.id)}">
+              <div class="route-lesson-main">
+                <div class="route-lesson-title">${escHtml(l.lesson)}</div>
+                <div class="route-lesson-sub">${escHtml(l.pages)} · 建议 ${escHtml(l.durationRange || `${l.estMin || 60} 分钟`)}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                ${done ? '<span class="tag tag-green">已完成</span>' : (isNext ? '<span class="tag tag-blue">下一节</span>' : '<span class="tag">待学</span>')}
+                <span style="font-size:12px;color:var(--blue);font-weight:600;">打开 ›</span>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`).join('')}
+    </div>`;
+  }
+  const phasesHtml = ROADMAP_PHASES.map(p => `<div class="phase-card ${p.current?'current':''}">
     <div><div class="phase-date">${p.date}</div><span class="tag ${p.badgeClass}">${p.status}</span></div>
     <div><div style="font-size:15.5px;font-weight:700;margin-bottom:4px;">${p.title}</div><div style="font-size:13.5px;color:var(--text-2);line-height:1.65;">${p.desc}</div></div></div>`).join('');
+  const wrap = document.getElementById('roadmap-list');
+  wrap.innerHTML = routeHtml + phasesHtml;
+  wrap.querySelectorAll('[data-route-lec]').forEach(row => row.addEventListener('click', () => {
+    const id = row.dataset.routeLec;
+    const lec = privateLessons.find(l => l.id === id);
+    const ev = findLinkedEventForLesson(id);
+    if (lec) openLessonModal({ type: 'lesson', lessonId: lec.id, practiceQIds: lec.practiceQIds, practiceLabel: lec.practiceLabel }, ev ? { eventId: ev.id } : {});
+  }));
 }
 document.querySelectorAll('#planner-mode .seg-btn').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('#planner-mode .seg-btn').forEach(x => x.classList.toggle('active', x === b));
-  const isCal = b.dataset.pmode === 'cal';
-  document.getElementById('planner-week-wrap').style.display = isCal ? 'block' : 'none';
-  document.getElementById('week-controls').style.display = isCal ? 'flex' : 'none';
-  document.getElementById('week-nav-bar').style.display = isCal ? 'flex' : 'none';
-  document.getElementById('cal-span-mode').style.display = isCal ? 'inline-flex' : 'none';
-  document.getElementById('planner-roadmap-wrap').style.display = isCal ? 'none' : 'block';
-  if (!isCal) renderRoadmap();
+  switchPlannerMode(b.dataset.pmode);
 }));
 
 /* =========================================================
@@ -2822,11 +2967,14 @@ function mergePlanFilesIntoState(plans = []) {
         state.events.push({ ...pe, updatedAt: pe.updatedAt || 1 });
         changed = true;
       } else {
-        // Attach link metadata from plan without overwriting user done/reschedule
-        if (pe.link && !state.events[idx].link) { state.events[idx].link = pe.link; changed = true; }
-        if (pe.priority && !state.events[idx].priority) { state.events[idx].priority = pe.priority; changed = true; }
-        if ((state.events[idx].updatedAt || 0) <= 1) {
-          state.events[idx] = {...pe,updatedAt:pe.updatedAt || 1}; changed = true;
+        const cur = state.events[idx];
+        // Never overwrite user-completed history; apply newer plan revisions only to undone events
+        if (!cur.done && ((cur.updatedAt || 0) <= 1 || (pe.updatedAt || 0) > (cur.updatedAt || 0))) {
+          state.events[idx] = { ...pe, updatedAt: pe.updatedAt || 1 };
+          changed = true;
+        } else {
+          if (pe.link && !cur.link) { cur.link = pe.link; changed = true; }
+          if (pe.priority && !cur.priority) { cur.priority = pe.priority; changed = true; }
         }
       }
     });
@@ -2835,17 +2983,32 @@ function mergePlanFilesIntoState(plans = []) {
       if (idx < 0) {
         state.dailyTodos.push({ ...pt, updatedAt: pt.updatedAt || 1 });
         changed = true;
-      } else if ((state.dailyTodos[idx].updatedAt || 0) <= 1) {
-        state.dailyTodos[idx] = {...pt,updatedAt:pt.updatedAt || 1};
-        changed = true;
-      } else if (pt.link && (!state.dailyTodos[idx].link || (pt.link.cardIds && !state.dailyTodos[idx].link.cardIds))) {
-        state.dailyTodos[idx].link = pt.link; changed = true;
+      } else {
+        const cur = state.dailyTodos[idx];
+        if (!cur.done && ((cur.updatedAt || 0) <= 1 || (pt.updatedAt || 0) > (cur.updatedAt || 0))) {
+          state.dailyTodos[idx] = { ...pt, updatedAt: pt.updatedAt || 1 };
+          changed = true;
+        } else if (pt.link && (!cur.link || (pt.link.cardIds && !cur.link.cardIds))) {
+          cur.link = pt.link; changed = true;
+        }
       }
     });
   });
   if (changed) saveState(true);
 }
 
+async function loadPrivateSchedule(useEtag = false) {
+  if (!cloudCfg.token || cloudCfg.mode !== 'repo' || !cloudCfg.repo) return false;
+  try {
+    const res = await ghGetWithMeta('plan/schedule-settings.json', useEtag);
+    if (res.notModified || res.missing || !res.text) return false;
+    const cfg = JSON.parse(res.text);
+    if (!Array.isArray(cfg.restSchedule) || !cfg.restSchedule.every(e => e && Number.isInteger(e.day) && e.day >= 0 && e.day <= 6 && /^\d{2}:\d{2}$/.test(e.start) && /^\d{2}:\d{2}$/.test(e.end) && e.cat === 'rest')) return false;
+    privateSchedule = cfg;
+    try { localStorage.setItem(PRIVATE_SCHEDULE_CACHE, JSON.stringify(cfg)); } catch {}
+    renderCalendar(); return true;
+  } catch { return false; }
+}
 async function fetchLatestReport(useEtag = false) {
   if (!cloudCfg.token || cloudCfg.mode !== 'repo' || !cloudCfg.repo) return false;
   try {
@@ -2884,7 +3047,8 @@ async function loadPrivateBank(force = false) {
     if (manifest.embeddedFigures !== 1) throw new Error('题库尚未更新，请稍后重新拉取');
     if (!force && privateManifest && privateManifest.version === manifest.version &&
         JSON.stringify(privateManifest.papers) === JSON.stringify(manifest.papers) && privateQuestions.length > 0 && privateLessons.length > 0) return;
-    const banks = await Promise.all((manifest.papers || []).map(async p => {
+    const sameBank = privateManifest && JSON.stringify(privateManifest.papers) === JSON.stringify(manifest.papers) && privateQuestions.length === manifest.totalQuestions;
+    const banks = sameBank ? [privateQuestions] : await Promise.all((manifest.papers || []).map(async p => {
       const pRaw = await ghGetRaw(p.file);
       if (!pRaw) throw new Error('试卷下载不完整，保留原题库');
       if (!p.sha256) throw new Error('缺少试卷校验信息');
@@ -2910,6 +3074,7 @@ async function loadPrivateBank(force = false) {
       const plRaw = await ghGetRaw(`plan/week-${wk}.json`);
       if (plRaw) plans.push(JSON.parse(plRaw));
     }
+    state.events = state.events.filter(e => e.id !== 'demo-s-1');
     privateManifest = manifest;
     privateQuestions = allQs;
     privateZongying = zy;
@@ -3000,6 +3165,7 @@ async function cloudPush(silent = true) {
 
 async function cloudPull(force = false) {
   if (!cloudCfg.token || cloudBusy) return;
+  await loadPrivateSchedule(false);
   cloudBusy = true; updateCloudBtn('拉取中…');
   try {
     let remote = null, remoteDrafts = null;
@@ -3133,11 +3299,13 @@ document.getElementById('btn-backup').addEventListener('click', () => {
 async function pollCloudUpdates() {
   if (!cloudCfg.token || cloudCfg.mode !== 'repo' || cloudBusy) return;
   try {
+    await loadPrivateSchedule(true);
     const repUpdated = await fetchLatestReport(true);
     const stRes = await ghGetWithMeta('sync/state.json', true);
     if (!stRes.notModified && !stRes.missing && stRes.text) {
       const remote = JSON.parse(stRes.text);
-      if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
+      // Per-item merge even if local aggregate timestamp is newer.
+      {
         state = mergeStates(state, remote);
         saveState(true);
         updateCountdown(); renderCalendar();
@@ -3177,6 +3345,7 @@ async function bootstrap() {
   updateBadges();
   updateCloudBtn();
   renderCalendar();
+  await loadPrivateSchedule(false);
   await loadPrivateBank(false);
   if (cloudCfg.token) {
     await fetchLatestReport(false);
